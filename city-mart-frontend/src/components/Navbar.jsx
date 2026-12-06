@@ -1,7 +1,17 @@
 
-import { Search, ShoppingBag, MapPin, Menu } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, MapPin, Menu } from "lucide-react";
 
 function Navbar() {
+  const [search, setSearch] = useState("");
+  const navigate = useNavigate();
+
+  function handleSearch(e) {
+    e.preventDefault();
+    navigate(`/?search=${encodeURIComponent(search.trim())}#stores`);
+  }
+
   return (
     <nav className="navbar">
       <a href="/" className="brand">
@@ -14,18 +24,24 @@ function Navbar() {
         <span>Explore Local Stores</span>
       </div>
 
-      <div className="nav-search">
+      <form className="nav-search" onSubmit={handleSearch}>
         <Search size={19} />
         <input
           type="text"
-          placeholder="Search shops, products and services..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search shops and categories..."
         />
-        <button>Search</button>
-      </div>
+        <button type="submit">Search</button>
+      </form>
 
       <div className="nav-actions">
-        <button className="login-btn">Login</button>
-        <button className="signup-btn">Register</button>
+        <button className="login-btn" onClick={() => navigate("/login")}>
+          Login
+        </button>
+        <button className="signup-btn" onClick={() => navigate("/register")}>
+          Register
+        </button>
       </div>
 
       <button className="mobile-menu" aria-label="Open menu">
