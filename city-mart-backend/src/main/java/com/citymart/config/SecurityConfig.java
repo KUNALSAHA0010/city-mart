@@ -53,6 +53,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/customer/**")
                     .hasRole("CUSTOMER")
 
+                .requestMatchers("/api/admin/**")
+                	.hasRole("ADMIN")
+                    
                 .anyRequest().authenticated()
             )
 

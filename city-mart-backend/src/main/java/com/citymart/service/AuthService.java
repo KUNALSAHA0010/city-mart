@@ -1,17 +1,19 @@
 
 package com.citymart.service;
 
-import com.citymart.dto.RegisterRequest;
-import com.citymart.dto.RegisterResponse;
-import com.citymart.dto.LoginRequest;
-import com.citymart.dto.LoginResponse;
-
-import com.citymart.entity.AppUser;
-import com.citymart.repository.UserRepository;
-import com.citymart.security.JwtService;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.citymart.dto.LoginRequest;
+import com.citymart.dto.LoginResponse;
+import com.citymart.dto.RegisterRequest;
+import com.citymart.dto.RegisterResponse;
+import com.citymart.entity.AppUser;
+import com.citymart.entity.UserRole;
+import com.citymart.repository.UserRepository;
+import com.citymart.security.JwtService;
 
 @Service
 public class AuthService {
@@ -54,6 +56,13 @@ public class AuthService {
         user.setPhoneNumber(request.phoneNumber());
         user.setRole(request.role());
 
+        if (request.role() == UserRole.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Admin registration is not allowed."
+            );
+        }
+        
         AppUser savedUser = userRepository.save(user);
 
         return new RegisterResponse(
