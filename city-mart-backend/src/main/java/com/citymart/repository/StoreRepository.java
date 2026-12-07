@@ -14,4 +14,6 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
     Store findByIdAndOwner_Id(Long id, Long ownerId);
     
     List<Store> findAllByStatus(StoreStatus status);
+    
+    Store findByIdAndStatus(Long id, StoreStatus status);
 }
