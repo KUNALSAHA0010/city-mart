@@ -1,30 +1,79 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff, Store } from "lucide-react";
+
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Store
+} from "lucide-react";
 
 function Login() {
+
   const navigate = useNavigate();
 
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    email: "",
-    password: ""
-  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleChange(e) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  }
-
-  function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Backend authentication will be connected later.
-    alert("Login interface working! Backend integration is pending.");
-  }
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        "http://localhost:8080/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password: password
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Invalid email or password"
+        );
+      }
+
+      // Save login information for this prototype
+      localStorage.setItem("citymart_token", data.token);
+
+      localStorage.setItem(
+        "citymart_user",
+        JSON.stringify({
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          role: data.role
+        })
+      );
+
+      alert("Welcome to City Mart, " + data.name + "!");
+
+      navigate("/");
+
+    } catch (err) {
+      setError(
+        err.message || "Unable to connect to the server."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="auth-page">
@@ -41,16 +90,17 @@ function Login() {
         </div>
 
         <form onSubmit={handleSubmit}>
+
           <label>Email Address</label>
 
           <div className="auth-input">
             <Mail size={19} />
+
             <input
               type="email"
-              name="email"
               placeholder="Enter your email"
-              value={formData.email}
-              onChange={handleChange}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
@@ -59,12 +109,12 @@ function Login() {
 
           <div className="auth-input">
             <Lock size={19} />
+
             <input
               type={showPassword ? "text" : "password"}
-              name="password"
               placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
             />
 
@@ -73,22 +123,27 @@ function Login() {
               className="password-toggle"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword
+                ? <EyeOff size={18} />
+                : <Eye size={18} />}
             </button>
           </div>
 
-          <div className="forgot-password">
-            <Link to="/forgot-password">Forgot Password?</Link>
-          </div>
+          {error && (
+            <p style={{ color: "red", marginTop: "12px" }}>
+              {error}
+            </p>
+          )}
 
-          <button type="submit" className="auth-submit">
-            Login to City Mart
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login"}
           </button>
-        </form>
 
-        <div className="auth-divider">
-          <span>New to City Mart?</span>
-        </div>
+        </form>
 
         <p className="auth-footer">
           Don't have an account?{" "}
@@ -96,7 +151,7 @@ function Login() {
         </p>
 
         <Link to="/" className="back-home">
-          <Store size={16} /> Back to Homepage
+          Back to Homepage
         </Link>
 
       </div>

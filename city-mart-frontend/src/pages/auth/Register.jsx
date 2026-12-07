@@ -1,6 +1,7 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 import {
   User,
   Store,
@@ -12,6 +13,9 @@ import {
 } from "lucide-react";
 
 function Register() {
+
+  const navigate = useNavigate();
+
   const [role, setRole] = useState("CUSTOMER");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -30,17 +34,43 @@ function Register() {
     });
   }
 
-  function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (role === "SHOP_OWNER" && !formData.storeName.trim()) {
-      alert("Please enter your store name.");
-      return;
-    }
+    try {
+      const response = await fetch(
+        "http://localhost:8080/api/auth/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: formData.name,
+            email: formData.email,
+            password: formData.password,
+            phoneNumber: formData.phone,
+            role: role
+          })
+        }
+      );
 
-    // Backend registration will be connected later.
-    alert("Registration interface working! Backend integration is pending.");
-  }
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Registration failed"
+        );
+      }
+
+      alert("Registration successful! Welcome to City Mart.");
+
+      navigate("/login");
+
+    } catch (error) {
+      alert(error.message || "Unable to connect to server.");
+    }
+  };
 
   return (
     <div className="auth-page">
@@ -53,13 +83,20 @@ function Register() {
 
         <div className="auth-heading">
           <h1>Create Account</h1>
-          <p>Join City Mart and become part of your local marketplace.</p>
+          <p>
+            Join City Mart and become part of your local marketplace.
+          </p>
         </div>
 
         <div className="role-selection">
+
           <button
             type="button"
-            className={role === "CUSTOMER" ? "role-option selected" : "role-option"}
+            className={
+              role === "CUSTOMER"
+                ? "role-option selected"
+                : "role-option"
+            }
             onClick={() => setRole("CUSTOMER")}
           >
             <User size={21} />
@@ -68,15 +105,21 @@ function Register() {
 
           <button
             type="button"
-            className={role === "SHOP_OWNER" ? "role-option selected" : "role-option"}
+            className={
+              role === "SHOP_OWNER"
+                ? "role-option selected"
+                : "role-option"
+            }
             onClick={() => setRole("SHOP_OWNER")}
           >
             <Store size={21} />
             <span>Shop Owner</span>
           </button>
+
         </div>
 
         <form onSubmit={handleSubmit}>
+
           <label>Full Name</label>
           <div className="auth-input">
             <User size={19} />
@@ -149,13 +192,16 @@ function Register() {
               className="password-toggle"
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword
+                ? <EyeOff size={18} />
+                : <Eye size={18} />}
             </button>
           </div>
 
           <button type="submit" className="auth-submit">
             Create {role === "CUSTOMER" ? "Customer" : "Shop Owner"} Account
           </button>
+
         </form>
 
         <p className="auth-footer">
