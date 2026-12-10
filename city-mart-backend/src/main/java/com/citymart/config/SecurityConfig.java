@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.servlet.DispatcherType;
 
 import java.util.List;
 
@@ -39,12 +40,18 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+            		
+            	.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 
                 .requestMatchers(HttpMethod.GET, 
                 		"/api/stores", 
                 		"/api/stores/**"
+                		).permitAll()
+                
+                .requestMatchers(HttpMethod.GET, 
+                		"/api/categories"
                 		).permitAll()
 
                 .requestMatchers(

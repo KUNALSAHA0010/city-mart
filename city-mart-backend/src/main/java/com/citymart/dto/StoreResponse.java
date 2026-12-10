@@ -14,11 +14,19 @@ public record StoreResponse(
         String city,
         String state,
         String postalCode,
+        String country,
+
+        Long categoryId,
+        String categoryName,
+
         String logoUrl,
         String coverImageUrl,
         StoreStatus status,
         Long ownerId,
         LocalDateTime createdAt,
-        String message
+        String message,
+        Double latitude,
+        Double longitude,
+        Double distanceKm
 
 ) {}

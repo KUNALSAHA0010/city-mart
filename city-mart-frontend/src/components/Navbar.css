@@ -1,0 +1,158 @@
+
+.city-navbar {
+  width: 100%;
+  min-height: 90px;
+  padding: 12px 6.7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  background: #fff;
+  border-bottom: 1px solid #eeeeee;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: #172438;
+  font-size: 29px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.brand-logo > span:last-child > span {
+  color: #f2702a;
+}
+
+.brand-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  background: #f2702a;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 31px;
+}
+
+.explore-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #788292;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navbar-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  max-width: 570px;
+  border: 1px solid #e2e2e2;
+  border-radius: 11px;
+  padding-left: 15px;
+}
+
+.navbar-search > svg {
+  color: #999;
+  flex-shrink: 0;
+}
+
+.navbar-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 0;
+  border: none;
+  outline: none;
+  font-size: 15px;
+}
+
+.navbar-search button {
+  padding: 16px 24px;
+  border: none;
+  border-radius: 9px;
+  background: #f2702a;
+  color: white;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.login-button,
+.register-button {
+  padding: 14px 23px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.login-button {
+  color: #172438;
+  border: 1px solid #ddd;
+}
+
+.register-button {
+  color: white;
+  background: #f2702a;
+}
+
+@media (max-width: 1000px) {
+  .city-navbar {
+    flex-wrap: wrap;
+    padding: 15px 5%;
+  }
+
+  .navbar-search {
+    order: 3;
+    max-width: none;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .city-navbar {
+    gap: 15px;
+  }
+
+  .brand-logo {
+    font-size: 23px;
+  }
+
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 25px;
+  }
+
+  .explore-link {
+    display: none;
+  }
+
+  .navbar-actions {
+    gap: 7px;
+  }
+
+  .login-button,
+  .register-button {
+    padding: 11px 13px;
+    font-size: 13px;
+  }
+
+  .navbar-search button {
+    padding: 13px;
+  }
+}

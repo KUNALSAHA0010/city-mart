@@ -1,71 +1,120 @@
 
-import { useSearchParams, Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { openGoogleMaps } from "../utils/googleMaps";
+
 import {
+  MapPin,
+  Search,
+  ArrowRight,
   ShoppingBasket,
   Shirt,
   Smartphone,
-  Coffee,
-  HeartPulse,
-  Sofa,
-  ArrowRight,
-  MapPin,
-  Star
+  Utensils,
+  Pill,
+  Sparkles,
+  Store,
+  Wrench,
+  Navigation
 } from "lucide-react";
 
-import { stores } from "../data/stores";
+import "./Home.css";
 
 const categories = [
-  { name: "Grocery", icon: ShoppingBasket },
-  { name: "Fashion", icon: Shirt },
-  { name: "Electronics", icon: Smartphone },
-  { name: "Restaurants", icon: Coffee },
-  { name: "Healthcare", icon: HeartPulse },
-  { name: "Home & Living", icon: Sofa }
+  { name: "Grocery", icon: ShoppingBasket, color: "green" },
+  { name: "Fashion", icon: Shirt, color: "pink" },
+  { name: "Electronics", icon: Smartphone, color: "blue" },
+  { name: "Restaurants", icon: Utensils, color: "orange" },
+  { name: "Medical", icon: Pill, color: "cyan" },
+  { name: "Beauty", icon: Sparkles, color: "purple" },
+  { name: "Services", icon: Wrench, color: "yellow" },
+  { name: "Other Shops", icon: Store, color: "gray" }
 ];
 
 function Home() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [stores, setStores] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const search = searchParams.get("search") || "";
-  const category = searchParams.get("category") || "";
+  const [searchParams] = useSearchParams();
+  const locationQuery = (
+    searchParams.get("location") || ""
+  ).trim().toLowerCase();
 
-  const filteredStores = stores.filter((store) => {
-    const matchesSearch =
-      store.name.toLowerCase().includes(search.toLowerCase()) ||
-      store.category.toLowerCase().includes(search.toLowerCase()) ||
-      store.description.toLowerCase().includes(search.toLowerCase());
+  useEffect(() => {
+    const fetchStores = async () => {
+      try {
+        const response = await fetch("http://localhost:8080/api/stores");
 
-    const matchesCategory =
-      !category || store.category === category;
+        if (!response.ok) {
+          throw new Error("Unable to load stores.");
+        }
 
-    return matchesSearch && matchesCategory;
-  });
-
-  function selectCategory(name) {
-    const nextCategory = category === name ? "" : name;
-
-    setSearchParams((previous) => {
-      const updated = new URLSearchParams(previous);
-
-      if (nextCategory) {
-        updated.set("category", nextCategory);
-      } else {
-        updated.delete("category");
+        const data = await response.json();
+        setStores(data);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
       }
+    };
 
-      return updated;
+    fetchStores();
+  }, []);
+
+  const filteredStores = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase();
+
+    return stores.filter((store) => {
+      const storeName = (store.storeName || "").toLowerCase();
+      const city = (store.city || "").toLowerCase();
+      const state = (store.state || "").toLowerCase();
+      const description = (store.description || "").toLowerCase();
+      const address = (store.address || "").toLowerCase();
+      const postalCode = (store.postalCode || "").toLowerCase();
+
+      const matchesSearch =
+        !search ||
+        storeName.includes(search) ||
+        city.includes(search) ||
+        state.includes(search) ||
+        description.includes(search);
+
+      const matchesLocation =
+        !locationQuery ||
+        locationQuery === "current location" ||
+        city.includes(locationQuery) ||
+        state.includes(locationQuery) ||
+        address.includes(locationQuery) ||
+        postalCode.includes(locationQuery);
+
+      return matchesSearch && matchesLocation;
     });
-  }
+  }, [stores, searchTerm, locationQuery]);
 
-  function clearFilters() {
-    setSearchParams({});
-  }
+  const scrollToStores = () => {
+    document.getElementById("local-stores")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  };
+
+  const scrollToCategories = () => {
+    document.getElementById("categories")?.scrollIntoView({
+      behavior: "smooth"
+    });
+  };
 
   return (
-    <main>
-      <section className="hero">
+    <div className="citymart-home">
+
+      {/* HERO SECTION */}
+      <section className="hero-section">
         <div className="hero-content">
-          <span className="hero-label">YOUR CITY. YOUR STORES.</span>
+          <span className="hero-eyebrow">
+            YOUR CITY. YOUR STORES.
+          </span>
 
           <h1>
             Discover Local Stores,
@@ -73,149 +122,206 @@ function Home() {
             All in <span>One Place.</span>
           </h1>
 
-          <p>
+          <p className="hero-description">
             Explore your favourite local shops, discover amazing
             businesses and connect directly with shop owners.
           </p>
 
           <div className="hero-buttons">
-            <a href="#stores" className="primary-btn">
-              Explore Stores <ArrowRight size={18} />
-            </a>
-            <a href="#categories" className="secondary-btn">
+            <button onClick={scrollToStores} className="primary-button">
+              Explore Stores <ArrowRight size={19} />
+            </button>
+
+            <button
+              onClick={scrollToCategories}
+              className="secondary-button"
+            >
               Browse Categories
-            </a>
+            </button>
           </div>
 
           <div className="hero-stats">
-            <div><strong>100+</strong><small>Local Stores</small></div>
-            <div><strong>20+</strong><small>Categories</small></div>
-            <div><strong>1</strong><small>Platform</small></div>
+            <div>
+              <strong>{stores.length}+</strong>
+              <span>Local Stores</span>
+            </div>
+
+            <div>
+              <strong>{categories.length}+</strong>
+              <span>Categories</span>
+            </div>
+
+            <div>
+              <strong>1</strong>
+              <span>Platform</span>
+            </div>
           </div>
         </div>
 
-        <div className="hero-image">
+        <div className="hero-image-wrapper">
           <img
-            src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1000"
-            alt="Shopping store"
+            src="/images/citymart-hero.jpg"
+            alt="Local clothing and retail shop"
+            className="hero-image"
           />
-          <div className="floating-card">
-            <span>🏪</span>
+
+          <div className="support-card">
+            <div className="support-icon">
+              <Store size={25} />
+            </div>
             <div>
               <strong>Support Local</strong>
-              <small>Shop from your neighbourhood</small>
+              <span>Shop from your neighbourhood</span>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="section" id="categories">
+      {/* SEARCH SECTION */}
+      <section className="home-search">
+        <div className="search-heading">
+          <h2>Find Your Favourite Store</h2>
+          <p>Search local shops and businesses in one place.</p>
+        </div>
+
+        <div className="search-box">
+          <Search size={21} />
+
+          <input
+            type="text"
+            placeholder="Search stores..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                scrollToStores();
+              }
+            }}
+          />
+
+          <button onClick={scrollToStores}>Search</button>
+        </div>
+      </section>
+
+      {/* CATEGORIES SECTION */}
+      <section className="categories-section" id="categories">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">EXPLORE</span>
-            <h2>Browse Categories</h2>
-            <p>Find exactly what you are looking for.</p>
+            <span className="section-eyebrow">EXPLORE BY CATEGORY</span>
+            <h2>Shop by Categories</h2>
+            <p>Discover businesses across different categories.</p>
           </div>
         </div>
 
         <div className="category-grid">
-          {categories.map(({ name, icon: Icon }) => (
-            <button
-              className={`category-card ${category === name ? "active-category" : ""}`}
-              key={name}
-              onClick={() => selectCategory(name)}
-            >
-              <div className="category-icon">
-                <Icon size={27} />
-              </div>
-              <h3>{name}</h3>
-              <ArrowRight size={16} className="category-arrow" />
-            </button>
-          ))}
+          {categories.map((category) => {
+            const Icon = category.icon;
+
+            return (
+              <button
+                className="category-card"
+                key={category.name}
+                onClick={() => {
+                  setSearchTerm(category.name);
+                  scrollToStores();
+                }}
+              >
+                <div className={`category-icon ${category.color}`}>
+                  <Icon size={29} />
+                </div>
+                <span>{category.name}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      <section className="section stores-section" id="stores">
+      {/* LOCAL STORES SECTION */}
+      <section className="local-stores-section" id="local-stores">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">DISCOVER BUSINESSES</span>
-            <h2>
-              {search || category ? "Search Results" : "Popular Local Stores"}
-            </h2>
-            <p>
-              {filteredStores.length} store(s) found
-            </p>
+            <span className="section-eyebrow">DISCOVER NEAR YOU</span>
+            <h2>Explore Local Stores</h2>
+            <p>Find and connect with your favourite local businesses.</p>
           </div>
 
-          {(search || category) && (
-            <button className="text-link clear-btn" onClick={clearFilters}>
-              Clear Filters
-            </button>
-          )}
+          <span className="store-count">
+            {filteredStores.length} Stores
+          </span>
         </div>
 
-        {filteredStores.length > 0 ? (
-          <div className="store-grid">
+        {loading && (
+          <p className="status-message">Loading stores...</p>
+        )}
+
+        {error && (
+          <p className="status-message error">{error}</p>
+        )}
+
+        {!loading && !error && filteredStores.length === 0 && (
+          <p className="status-message">No matching stores found.</p>
+        )}
+
+        {!loading && !error && filteredStores.length > 0 && (
+          <div className="shop-icon-grid">
+
             {filteredStores.map((store) => (
-              <article className="store-card" key={store.id}>
-                <div className="store-image">
-                  <img src={store.image} alt={store.name} />
-                  <span className="store-badge">Local Store</span>
-                </div>
-
-                <div className="store-info">
-                  <div className="store-title">
-                    <h3>{store.name}</h3>
-                    <span className="rating">
-                      <Star size={14} fill="currentColor" />
-                      {store.rating}
-                    </span>
+              <div className="shop-icon-card" key={store.id}>
+                <Link
+                  to={`/store/${store.id}`}
+                  className="shop-details-link"
+                >
+                  <div className="shop-logo">
+                    {store.logoUrl ? (
+                      <img src={store.logoUrl} alt={store.storeName} />
+                    ) : (
+                      <Store size={38} />
+                    )}
                   </div>
 
-                  <p>{store.category}</p>
+                  <h3 className="shop-name">{store.storeName}</h3>
 
-                  <div className="store-location">
-                    <MapPin size={15} />
-                    {store.location}
-                  </div>
+                  <p className="shop-location">
+                    <MapPin size={14} />
+                    {store.city}, {store.state}
+                  </p>
 
-                  <Link
-                    to={`/store/${store.slug}`}
-                    className="visit-btn"
-                  >
-                    Visit Store <ArrowRight size={16} />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-results">
-            <ShoppingBasket size={40} />
-            <h3>No stores found</h3>
-            <p>Try another search term or category.</p>
-            <button className="primary-btn" onClick={clearFilters}>
-              Show All Stores
-            </button>
+                  <span className="shop-category">
+                    {store.category || "Category not added"}
+                  </span>
+                </Link>
+
+                <button
+                  className="directions-button"
+                  onClick={() => openGoogleMaps(store)}
+                >
+                  <Navigation size={17} />
+                  Get Directions
+                </button>
+              </div>
+              ))}
+
           </div>
         )}
       </section>
 
-      <section className="owner-banner">
+      {/* LOCAL SUPPORT BANNER */}
+      <section className="local-banner">
         <div>
-          <span className="eyebrow">FOR LOCAL BUSINESSES</span>
-          <h2>Own a Local Business?</h2>
+          <span>GROW TOGETHER</span>
+          <h2>Give Your Local Business a Digital Home.</h2>
           <p>
-            Bring your shop online. Create your digital storefront
-            and reach more customers with City Mart.
+            Join City Mart and help customers discover your business.
           </p>
-          <button className="owner-btn">
-            Register Your Store <ArrowRight size={18} />
-          </button>
         </div>
-        <div className="owner-emoji">🏬</div>
+
+        <Link to="/register" className="banner-button">
+          Register Your Store <ArrowRight size={18} />
+        </Link>
       </section>
-    </main>
+
+    </div>
   );
 }
 

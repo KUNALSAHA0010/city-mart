@@ -1,6 +1,15 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+:root {
+  --primary: #f2702a;
+  --primary-dark: #dc5d1d;
+  --text-dark: #18212f;
+  --text-muted: #788292;
+  --border: #e5e7eb;
+  --background-soft: #fffaf5;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -14,10 +23,12 @@ html {
 body {
   font-family: 'Inter', sans-serif;
   background: #ffffff;
-  color: #18212f;
+  color: var(--text-dark);
+  min-width: 320px;
+  min-height: 100vh;
 }
 
-button, input {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -27,4 +38,35 @@ button, a {
 
 a {
   text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Store filters */
+
+.store-filters {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.store-filters input,
+.store-filters select {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.store-filters input {
+  flex: 1;
+  min-width: 220px;
 }

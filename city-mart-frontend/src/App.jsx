@@ -6,43 +6,24 @@ import Footer from "./components/Footer";
 
 import Home from "./pages/Home";
 import StoreDetails from "./pages/StoreDetails";
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 import "./App.css";
 
 function App() {
   return (
     <BrowserRouter>
+      <Navbar />
+
       <Routes>
-
-        <Route
-          path="/"
-          element={
-            <>
-              <Navbar />
-              <Home />
-              <Footer />
-            </>
-          }
-        />
-
-        <Route
-          path="/store/:slug"
-          element={
-            <>
-              <Navbar />
-              <StoreDetails />
-              <Footer />
-            </>
-          }
-        />
-
+        <Route path="/" element={<Home />} />
+        <Route path="/store/:slug" element={<StoreDetails />} />
         <Route path="/login" element={<Login />} />
-
         <Route path="/register" element={<Register />} />
-
       </Routes>
+
+      <Footer />
     </BrowserRouter>
   );
 }

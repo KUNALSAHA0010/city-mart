@@ -1,86 +1,82 @@
 
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { MapPin, Phone, Clock, ArrowLeft, Star } from "lucide-react";
-import { stores } from "../data/stores";
 
 function StoreDetails() {
   const { slug } = useParams();
 
-  const store = stores.find((item) => item.slug === slug);
+  const [store, setStore] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!store) {
+  useEffect(() => {
+    const fetchStore = async () => {
+      try {
+        const response = await fetch(
+          `http://localhost:8080/api/stores/${slug}`
+        );
+
+        if (response.status === 404) {
+          throw new Error("Store not found or not approved.");
+        }
+
+        if (!response.ok) {
+          throw new Error("Unable to load store details.");
+        }
+
+        const data = await response.json();
+        setStore(data);
+      } catch (err) {
+        setError(err.message || "Something went wrong.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStore();
+  }, [slug]);
+
+  if (loading) return <p>Loading store details...</p>;
+
+  if (error) {
     return (
-      <div className="not-found">
-        <h2>Store Not Found</h2>
-        <p>This store may not exist or may have been removed.</p>
-        <Link to="/" className="primary-btn">
-          Back to Homepage
-        </Link>
-      </div>
+      <main>
+        <h2>{error}</h2>
+        <Link to="/">Back to Home</Link>
+      </main>
     );
   }
 
   return (
-    <main className="store-details">
-      <Link to="/" className="back-link">
-        <ArrowLeft size={17} /> Back to City Mart
-      </Link>
+    <main className="store-details-page">
+      {store.coverImageUrl && (
+        <img
+          src={store.coverImageUrl}
+          alt={`${store.storeName} cover`}
+          className="store-cover"
+        />
+      )}
 
-      <div className="store-cover">
-        <img src={store.image} alt={store.name} />
-      </div>
-
-      <section className="store-profile">
-        <div>
-          <span className="eyebrow">{store.category}</span>
-          <h1>{store.name}</h1>
-          <p>{store.description}</p>
-        </div>
-
-        <div className="profile-rating">
-          <Star size={17} fill="currentColor" />
-          {store.rating}
-        </div>
-      </section>
-
-      <section className="store-contact">
-        <div><MapPin /> <span>{store.address}</span></div>
-        <div><Phone /> <span>{store.phone}</span></div>
-        <div><Clock /> <span>{store.openingHours}</span></div>
-      </section>
-
-      <section className="section">
-        <span className="eyebrow">OUR CATALOGUE</span>
-        <h2>Products & Services</h2>
-
-        {store.products.length > 0 ? (
-          <div className="product-grid">
-            {store.products.map((product) => (
-              <article className="product-card" key={product.id}>
-                <h3>{product.name}</h3>
-                <strong>₹{product.price}</strong>
-                <p>Available at {store.name}</p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="empty-products">
-            This store has not published its catalogue yet.
-          </p>
+      <section>
+        {store.logoUrl && (
+          <img
+            src={store.logoUrl}
+            alt={`${store.storeName} logo`}
+            className="store-logo"
+          />
         )}
-      </section>
 
-      <section className="contact-owner">
-        <h2>Interested in this store?</h2>
-        <p>Contact the shop owner directly.</p>
-        <a
-          href={`https://wa.me/${store.phone.replace(/\D/g, "")}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="primary-btn"
-        >
-          Contact on WhatsApp
-        </a>
+        <h1>{store.storeName}</h1>
+        <p>{store.description}</p>
+
+        <h3>Contact Information</h3>
+        <p>Phone: {store.phoneNumber}</p>
+        <p>Address: {store.address}</p>
+        <p>City: {store.city}</p>
+        <p>State: {store.state}</p>
+        <p>Postal Code: {store.postalCode}</p>
+
+        <Link to="/">Back to Home</Link>
       </section>
     </main>
   );

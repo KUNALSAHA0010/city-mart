@@ -2,6 +2,7 @@
 package com.citymart.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record StoreRequest(
@@ -10,7 +11,10 @@ public record StoreRequest(
         @Size(max = 150, message = "Store name cannot exceed 150 characters")
         String storeName,
 
-        @Size(max = 1000, message = "Description cannot exceed 1000 characters")
+        @NotNull(message = "Category is required")
+        Long categoryId,
+
+        @Size(max = 1000)
         String description,
 
         @Size(max = 20)
@@ -26,6 +30,9 @@ public record StoreRequest(
         String state,
 
         @Size(max = 15)
-        String postalCode
+        String postalCode,
+
+        @Size(max = 100)
+        String country
 
 ) {}

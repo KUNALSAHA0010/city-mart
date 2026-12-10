@@ -71,22 +71,34 @@ public class AdminStoreService {
         return store;
     }
 
-    private StoreResponse convertToResponse(Store store, String message) {
-        return new StoreResponse(
-                store.getId(),
-                store.getStoreName(),
-                store.getDescription(),
-                store.getPhoneNumber(),
-                store.getAddress(),
-                store.getCity(),
-                store.getState(),
-                store.getPostalCode(),
-                store.getLogoUrl(),
-                store.getCoverImageUrl(),
-                store.getStatus(),
-                store.getOwner().getId(),
-                store.getCreatedAt(),
-                message
-        );
+
+
+	private StoreResponse convertToResponse(Store store, String message) {
+	
+	    return new StoreResponse(
+	            store.getId(),
+	            store.getStoreName(),
+	            store.getDescription(),
+	            store.getPhoneNumber(),
+	            store.getAddress(),
+	            store.getCity(),
+	            store.getState(),
+	            store.getPostalCode(),
+	            store.getCountry(),
+	
+	            store.getCategory().getId(),
+	            store.getCategory().getName(),
+	
+	            store.getLogoUrl(),
+	            store.getCoverImageUrl(),
+	            store.getStatus(),
+	            store.getOwner().getId(),
+	            store.getCreatedAt(),
+	            message,
+	            store.getLatitude(),
+	            store.getLongitude(),
+	            null
+	    );
+
     }
 }

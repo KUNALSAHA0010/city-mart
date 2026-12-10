@@ -25,16 +25,41 @@ public class Store {
 
     @Column(length = 100)
     private String city;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = true)
+    private Category category;
 
     @Column(length = 100)
     private String state;
 
     @Column(length = 15)
     private String postalCode;
+    
+    @Column(length = 100)
+    private String country;
+    
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
 
     private String logoUrl;
 
     private String coverImageUrl;
+    
+    @Column(length = 500)
+    private String image1Url;
+
+    @Column(length = 500)
+    private String image2Url;
+
+    @Column(length = 500)
+    private String image3Url;
+
+    @Column(length = 500)
+    private String image4Url;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -43,6 +68,10 @@ public class Store {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private AppUser owner;
+    
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "slot_id", unique = true)
+    private ShopSlot slot;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -158,5 +187,83 @@ public class Store {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+    
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        this.longitude = longitude;
+    }
+    
+    public ShopSlot getSlot() {
+        return slot;
+    }
+
+    public void setSlot(ShopSlot slot) {
+        this.slot = slot;
+    }
+    public Category getCategory() {
+        return category;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
+    }
+    
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
+    }
+
+    public String getImage1Url() {
+        return image1Url;
+    }
+
+    public void setImage1Url(String image1Url) {
+        this.image1Url = image1Url;
+    }
+
+    public String getImage2Url() {
+        return image2Url;
+    }
+
+    public void setImage2Url(String image2Url) {
+        this.image2Url = image2Url;
+    }
+
+    public String getImage3Url() {
+        return image3Url;
+    }
+
+    public void setImage3Url(String image3Url) {
+        this.image3Url = image3Url;
+    }
+
+    public String getImage4Url() {
+        return image4Url;
+    }
+
+    public void setImage4Url(String image4Url) {
+        this.image4Url = image4Url;
+    }
+    
+    public boolean hasAllGalleryImages() {
+        return image1Url != null && !image1Url.isBlank()
+                && image2Url != null && !image2Url.isBlank()
+                && image3Url != null && !image3Url.isBlank()
+                && image4Url != null && !image4Url.isBlank();
     }
 }
