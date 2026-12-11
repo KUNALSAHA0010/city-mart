@@ -1,3 +1,4 @@
+
 package com.citymart.controller;
 
 import com.citymart.dto.StoreResponse;
@@ -17,27 +18,16 @@ public class AdminStoreController {
         this.adminStoreService = adminStoreService;
     }
 
-    // View pending stores
-    @GetMapping("/pending")
-    public List<StoreResponse> getPendingStores() {
-        return adminStoreService.getPendingStores();
-    }
-
     // View all stores
     @GetMapping
     public List<StoreResponse> getAllStores() {
         return adminStoreService.getAllStores();
     }
 
-    // Approve store
-    @PutMapping("/{storeId}/approve")
-    public StoreResponse approveStore(@PathVariable Long storeId) {
-        return adminStoreService.approveStore(storeId);
-    }
-
-    // Reject store
-    @PutMapping("/{storeId}/reject")
-    public StoreResponse rejectStore(@PathVariable Long storeId) {
-        return adminStoreService.rejectStore(storeId);
+    // View a specific store
+    @GetMapping("/{storeId}")
+    public StoreResponse getStoreById(
+            @PathVariable Long storeId) {
+        return adminStoreService.getStoreById(storeId);
     }
 }

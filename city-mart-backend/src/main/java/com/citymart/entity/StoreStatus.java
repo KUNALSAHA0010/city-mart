@@ -1,7 +1,6 @@
 package com.citymart.entity;
 
 public enum StoreStatus {
-    PENDING,
-    APPROVED,
-    REJECTED
+    BUILDING,
+    COMPLETED
 }

@@ -15,7 +15,7 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
 
     Store findByIdAndOwner_Id(Long id, Long ownerId);
 
-    // Approval methods
+    // Store status methods
     List<Store> findAllByStatus(StoreStatus status);
 
     Store findByIdAndStatus(Long id, StoreStatus status);

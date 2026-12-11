@@ -1,12 +1,63 @@
 
-import { Link, useNavigate } from "react-router-dom";
-import { MapPin, Search } from "lucide-react";
-import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  MapPin,
+  Search,
+  UserRound,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  CircleUserRound
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import "./Navbar.css";
 
 function Navbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
   const [location, setLocation] = useState("");
+  const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Check login status
+  const loadUser = () => {
+    const savedUser = localStorage.getItem("citymart_user");
+
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        setUser(null);
+      }
+    } else {
+      setUser(null);
+    }
+  };
+
+  useEffect(() => {
+    loadUser();
+
+    const handleAuthChange = () => {
+      loadUser();
+    };
+
+    window.addEventListener(
+      "citymart-auth-changed",
+      handleAuthChange
+    );
+
+    return () => {
+      window.removeEventListener(
+        "citymart-auth-changed",
+        handleAuthChange
+      );
+    };
+  }, []);
+
+  // Show search and Explore Local Stores only on browsing pages
+  const showStoreDiscovery =
+    pathname === "/" || pathname.startsWith("/store/");
 
   const goToResults = (selectedLocation, coords = null) => {
     const params = new URLSearchParams();
@@ -70,42 +121,165 @@ function Navbar() {
     );
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("citymart_token");
+    localStorage.removeItem("citymart_user");
+
+    setUser(null);
+    setMenuOpen(false);
+
+    window.dispatchEvent(new Event("citymart-auth-changed"));
+
+    navigate("/");
+  };
+
+  const isShopOwner = user?.role === "SHOP_OWNER";
+
+  // Hide navbar on Register page
+  if (pathname === "/register") {
+    return null;
+  }
+
+  // Compact navbar on Login page
+  if (pathname === "/login") {
+    return (
+      <header className="city-navbar auth-navbar">
+        <Link to="/" className="brand-logo">
+          <span className="brand-icon">C</span>
+          <span>City<span>Mart</span></span>
+        </Link>
+
+        <Link to="/" className="auth-home-link">
+          Back to Home
+        </Link>
+      </header>
+    );
+  }
+
   return (
     <header className="city-navbar">
 
+      {/* Brand Logo */}
       <Link to="/" className="brand-logo">
         <span className="brand-icon">C</span>
         <span>City<span>Mart</span></span>
       </Link>
 
-      <Link
-        to="/#local-stores"
-        className="explore-link"
-        onClick={handleCurrentLocation}
-      >
-        <MapPin size={19} />
-        Explore Local Stores
-      </Link>
+      {/* Store Discovery: Only on Home and Store Browsing Pages */}
+      {showStoreDiscovery && (
+        <>
+          <Link
+            to="/#local-stores"
+            className="explore-link"
+            onClick={handleCurrentLocation}
+          >
+            <MapPin size={19} />
+            Explore Local Stores
+          </Link>
 
-      <form className="navbar-search" onSubmit={handleSearch}>
-        <MapPin size={20} />
+          <form className="navbar-search" onSubmit={handleSearch}>
+            <MapPin size={20} />
 
-        <input
-          type="text"
-          placeholder="Enter city or area..."
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
+            <input
+              type="text"
+              placeholder="Enter city or area..."
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
 
-        <button type="submit">
-          <Search size={17} />
-          Search
-        </button>
-      </form>
+            <button type="submit">
+              <Search size={17} />
+              Search
+            </button>
+          </form>
+        </>
+      )}
 
+      {/* Navbar Actions */}
       <div className="navbar-actions">
-        <Link to="/login" className="login-button">Login</Link>
-        <Link to="/register" className="register-button">Register</Link>
+
+        {!user ? (
+          <>
+            <Link to="/login" className="login-button">
+              Login
+            </Link>
+
+            <Link to="/register" className="register-button">
+              Register
+            </Link>
+          </>
+        ) : (
+          <div className="profile-menu">
+
+            <button
+              type="button"
+              className="profile-trigger"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              <span className="profile-avatar">
+                {user.name?.charAt(0).toUpperCase() || (
+                  <UserRound size={20} />
+                )}
+              </span>
+
+              <span className="profile-name">
+                {user.name}
+              </span>
+
+              <ChevronDown
+                size={17}
+                className={menuOpen ? "chevron-rotated" : ""}
+              />
+            </button>
+
+            {menuOpen && (
+              <div className="profile-dropdown">
+
+                <div className="dropdown-user-info">
+                  <strong>{user.name}</strong>
+                  <span>{user.email}</span>
+                  <small>
+                    {isShopOwner ? "Shop Owner" : "Customer"}
+                  </small>
+                </div>
+
+                <div className="dropdown-divider" />
+
+                {isShopOwner && (
+                  <Link
+                    to="/shop-owner/dashboard"
+                    className="dropdown-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <LayoutDashboard size={18} />
+                    My Dashboard
+                  </Link>
+                )}
+
+                <Link
+                  to={isShopOwner ? "/shop-owner/profile" : "/customer/profile"}
+                  className="dropdown-item"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <CircleUserRound size={18} />
+                  My Profile
+                </Link>
+
+                <button
+                  type="button"
+                  className="dropdown-item logout-item"
+                  onClick={handleLogout}
+                >
+                  <LogOut size={18} />
+                  Logout
+                </button>
+
+              </div>
+            )}
+
+          </div>
+        )}
+
       </div>
 
     </header>

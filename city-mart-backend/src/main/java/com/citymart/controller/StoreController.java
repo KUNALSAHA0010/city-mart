@@ -3,15 +3,14 @@ package com.citymart.controller;
 
 import com.citymart.dto.StoreRequest;
 import com.citymart.dto.StoreResponse;
+import com.citymart.dto.StoreImageUploadResponse;
 import com.citymart.service.StoreService;
-import com.citymart.service.CloudinaryService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.citymart.dto.StoreImageUploadResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -21,14 +20,9 @@ import java.util.List;
 public class StoreController {
 
     private final StoreService storeService;
-    private final CloudinaryService cloudinaryService;
 
-    public StoreController(
-            StoreService storeService,
-            CloudinaryService cloudinaryService) {
-
+    public StoreController(StoreService storeService) {
         this.storeService = storeService;
-        this.cloudinaryService = cloudinaryService;
     }
 
     @PostMapping
@@ -54,7 +48,7 @@ public class StoreController {
 
         return storeService.getMyStore(storeId, authentication);
     }
-    
+
     @PostMapping("/{storeId}/images")
     public StoreImageUploadResponse uploadStoreImage(
             @PathVariable Long storeId,
@@ -68,5 +62,13 @@ public class StoreController {
                 file,
                 authentication
         );
+    }
+
+    @PutMapping("/{storeId}/complete")
+    public StoreResponse completeStore(
+            @PathVariable Long storeId,
+            Authentication authentication) {
+
+        return storeService.completeStore(storeId, authentication);
     }
 }

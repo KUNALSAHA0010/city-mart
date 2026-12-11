@@ -14,6 +14,8 @@
   z-index: 1000;
 }
 
+/* Brand */
+
 .brand-logo {
   display: flex;
   align-items: center;
@@ -40,6 +42,8 @@
   font-size: 31px;
 }
 
+/* Explore Local Stores */
+
 .explore-link {
   display: flex;
   align-items: center;
@@ -47,7 +51,16 @@
   color: #788292;
   text-decoration: none;
   white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s ease;
 }
+
+.explore-link:hover {
+  color: #f2702a;
+}
+
+/* Search */
 
 .navbar-search {
   display: flex;
@@ -58,6 +71,7 @@
   border: 1px solid #e2e2e2;
   border-radius: 11px;
   padding-left: 15px;
+  background: #ffffff;
 }
 
 .navbar-search > svg {
@@ -75,6 +89,10 @@
 }
 
 .navbar-search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   padding: 16px 24px;
   border: none;
   border-radius: 9px;
@@ -83,12 +101,20 @@
   font-weight: 700;
   font-size: 15px;
   cursor: pointer;
+  transition: 0.2s ease;
 }
+
+.navbar-search button:hover {
+  background: #e65d1c;
+}
+
+/* Navbar actions */
 
 .navbar-actions {
   display: flex;
   align-items: center;
   gap: 14px;
+  margin-left: auto;
 }
 
 .login-button,
@@ -110,6 +136,163 @@
   background: #f2702a;
 }
 
+/* Profile dropdown */
+
+.profile-menu {
+  position: relative;
+}
+
+.profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 7px;
+  border: 1px solid #eeeeee;
+  border-radius: 30px;
+  background: white;
+  color: #172438;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff0e7;
+  color: #f2702a;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.profile-name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-trigger > svg {
+  transition: transform 0.2s ease;
+}
+
+.chevron-rotated {
+  transform: rotate(180deg);
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  width: 245px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #eeeeee;
+  border-radius: 13px;
+  box-shadow: 0 12px 35px rgba(23, 36, 56, 0.13);
+  animation: dropdownAppear 0.18s ease;
+}
+
+@keyframes dropdownAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+}
+
+.dropdown-user-info strong {
+  color: #172438;
+  font-size: 15px;
+}
+
+.dropdown-user-info span {
+  color: #788292;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.dropdown-user-info small {
+  width: fit-content;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #fff0e7;
+  color: #f2702a;
+  font-weight: 700;
+}
+
+.dropdown-divider {
+  height: 1px;
+  margin: 5px 0;
+  background: #eeeeee;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #39475a;
+  text-decoration: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: #fff4ed;
+  color: #f2702a;
+}
+
+.logout-item {
+  color: #dc4545;
+}
+
+.logout-item:hover {
+  background: #fff0f0;
+  color: #dc4545;
+}
+
+/* Responsive design */
+
+@media (max-width: 1100px) {
+  .city-navbar {
+    gap: 20px;
+    padding: 12px 4%;
+  }
+
+  .brand-logo {
+    font-size: 25px;
+  }
+
+  .explore-link {
+    font-size: 13px;
+  }
+
+  .navbar-search {
+    max-width: 450px;
+  }
+}
+
 @media (max-width: 1000px) {
   .city-navbar {
     flex-wrap: wrap;
@@ -121,11 +304,16 @@
     max-width: none;
     flex-basis: 100%;
   }
+
+  .navbar-actions {
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 600px) {
   .city-navbar {
     gap: 15px;
+    min-height: 75px;
   }
 
   .brand-logo {
@@ -152,7 +340,71 @@
     font-size: 13px;
   }
 
+  .navbar-search {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .navbar-search input {
+    padding: 13px 0;
+    font-size: 13px;
+  }
+
   .navbar-search button {
     padding: 13px;
+    font-size: 13px;
+  }
+
+  .profile-name {
+    display: none;
+  }
+
+  .profile-trigger {
+    gap: 5px;
+    padding: 5px 8px 5px 5px;
+  }
+
+  .profile-avatar {
+    width: 35px;
+    height: 35px;
+  }
+
+  .profile-dropdown {
+    width: 225px;
+  }
+}
+
+/* Compact authentication navbar */
+
+.auth-navbar {
+  justify-content: space-between;
+  padding: 12px 6.5%;
+  min-height: 75px;
+  background: #ffffff;
+}
+
+.auth-home-link {
+  color: #374151;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 8px;
+  transition: 0.2s ease;
+}
+
+.auth-home-link:hover {
+  color: #f2702a;
+  background: #fff3ec;
+}
+
+@media (max-width: 600px) {
+  .auth-navbar {
+    padding: 12px 5%;
+  }
+
+  .auth-home-link {
+    font-size: 13px;
+    padding: 8px 10px;
   }
 }

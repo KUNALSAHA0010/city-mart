@@ -62,6 +62,9 @@ function Login() {
         })
       );
 
+      // Notify Navbar that login was successful
+      window.dispatchEvent(new Event("citymart-auth-changed"));
+
       alert("Welcome to City Mart, " + data.name + "!");
 
       navigate("/");

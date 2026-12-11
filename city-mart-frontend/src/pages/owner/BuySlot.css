@@ -1,0 +1,248 @@
+
+.buy-slot-page {
+  min-height: 80vh;
+  padding: 35px 25px 60px;
+  background: #f7f8fc;
+}
+
+.buy-slot-header {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  color: #555;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 35px;
+}
+
+.buy-slot-label {
+  color: #f47721;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.buy-slot-header h1 {
+  color: #172033;
+  font-size: 34px;
+  margin: 12px 0;
+}
+
+.buy-slot-header > p:last-child {
+  color: #7b8494;
+  font-size: 15px;
+}
+
+.slot-card {
+  max-width: 430px;
+  margin: auto;
+  padding: 35px;
+  background: white;
+  border: 1px solid #e9ebf0;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.slot-icon {
+  width: 70px;
+  height: 70px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff0e6;
+  color: #f47721;
+  border-radius: 18px;
+}
+
+.slot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #e9f9ef;
+  color: #159447;
+  padding: 7px 13px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.slot-card h2 {
+  color: #172033;
+  font-size: 23px;
+  margin: 18px 0 8px;
+}
+
+.slot-description,
+.slot-note {
+  color: #818b9b;
+  font-size: 13px;
+}
+
+.slot-price {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 25px 0 8px;
+}
+
+.old-price {
+  color: #a0a6b1;
+  text-decoration: line-through;
+  font-size: 17px;
+}
+
+.slot-price h3 {
+  color: #f47721;
+  font-size: 43px;
+  margin: 0;
+}
+
+.slot-price > span:last-child {
+  background: #e9f9ef;
+  color: #159447;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.slot-features {
+  margin: 28px 0;
+  padding: 20px 0;
+  border-top: 1px solid #edf0f4;
+  border-bottom: 1px solid #edf0f4;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.slot-features div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #485365;
+  font-size: 14px;
+}
+
+.slot-features svg {
+  color: #20a45a;
+  flex-shrink: 0;
+}
+
+.get-slot-btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #f47721;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.get-slot-btn:hover {
+  background: #df6415;
+  transform: translateY(-2px);
+}
+
+.slot-footer {
+  color: #969eaa;
+  font-size: 12px;
+  margin-top: 17px;
+}
+
+@media (max-width: 500px) {
+  .buy-slot-page {
+    padding: 25px 15px;
+  }
+
+  .buy-slot-header h1 {
+    font-size: 27px;
+  }
+
+  .slot-card {
+    padding: 25px 20px;
+  }
+}
+
+/* Slot activation success */
+
+.slot-success-card {
+  margin-top: 20px;
+}
+
+.slot-success-card h2 {
+  margin-top: 20px;
+}
+
+.slot-message {
+  margin: 15px 0;
+  padding: 13px 15px;
+  border-radius: 9px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+/* Slot success screen */
+
+.slot-success-card {
+  margin-top: 20px;
+}
+
+.slot-success-card h2 {
+  margin-top: 20px;
+}
+
+/* API response message */
+
+.slot-message {
+  margin: 15px 0;
+  padding: 13px 15px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.slot-message.error {
+  background: #fff1f0;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
+}
+
+/* Loading state */
+
+.get-slot-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.slot-spinner {
+  animation: slotSpin 1s linear infinite;
+}
+
+@keyframes slotSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

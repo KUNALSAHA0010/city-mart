@@ -63,7 +63,7 @@ public class Store {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StoreStatus status = StoreStatus.PENDING;
+    private StoreStatus status = StoreStatus.BUILDING;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -265,5 +265,20 @@ public class Store {
                 && image2Url != null && !image2Url.isBlank()
                 && image3Url != null && !image3Url.isBlank()
                 && image4Url != null && !image4Url.isBlank();
+    }
+    
+    public boolean isStoreDetailsComplete() {
+        return storeName != null && !storeName.isBlank()
+                && description != null && !description.isBlank()
+                && phoneNumber != null && !phoneNumber.isBlank()
+                && address != null && !address.isBlank()
+                && city != null && !city.isBlank()
+                && state != null && !state.isBlank()
+                && postalCode != null && !postalCode.isBlank()
+                && country != null && !country.isBlank()
+                && category != null
+                && logoUrl != null && !logoUrl.isBlank()
+                && coverImageUrl != null && !coverImageUrl.isBlank()
+                && hasAllGalleryImages();
     }
 }

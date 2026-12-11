@@ -19,19 +19,19 @@ public class PublicStoreController {
         this.publicStoreService = publicStoreService;
     }
 
-    // Get all approved stores
+    // Get all completed and publicly visible stores
     @GetMapping
-    public List<StoreResponse> getApprovedStores() {
+    public List<StoreResponse> getCompletedStores() {
         return publicStoreService.getApprovedStores();
     }
 
-    // Get one approved store
+    // Get one completed store
     @GetMapping("/{id}")
-    public StoreResponse getApprovedStore(@PathVariable Long id) {
+    public StoreResponse getCompletedStore(@PathVariable Long id) {
         return publicStoreService.getApprovedStore(id);
     }
 
-    // Search approved stores by city, area, state or postal code
+    // Search completed stores by city, area, state or postal code
     @GetMapping("/search")
     public List<StoreResponse> searchStores(
             @RequestParam String location) {
@@ -39,7 +39,7 @@ public class PublicStoreController {
         return publicStoreService.searchStores(location);
     }
 
-    // Find approved stores near the customer's GPS location
+    // Find completed stores near the customer's GPS location
     @GetMapping("/nearby")
     public List<StoreResponse> getNearbyStores(
             @RequestParam Double latitude,
