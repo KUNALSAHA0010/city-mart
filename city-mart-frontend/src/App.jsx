@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -14,9 +14,10 @@ import CustomerProfile from "./pages/customer/CustomerProfile";
 
 // Shop Owner Pages
 import OwnerDashboard from "./pages/owner/OwnerDashboard";
-import OwnerProfile from "./pages/owner/OwnerProfile";
+import OwnerVerification from "./pages/owner/OwnerVerification";
 import BuySlot from "./pages/owner/BuySlot";
 import CreateStore from "./pages/owner/CreateStore";
+import ManageStore from "./pages/owner/ManageStore";
 
 import "./App.css";
 
@@ -28,9 +29,21 @@ function App() {
       <Routes>
         {/* Public Pages */}
         <Route path="/" element={<Home />} />
-        <Route path="/store/:slug" element={<StoreDetails />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+
+        <Route
+          path="/store/:slug"
+          element={<StoreDetails />}
+        />
+
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        <Route
+          path="/register"
+          element={<Register />}
+        />
 
         {/* Customer Pages */}
         <Route
@@ -44,9 +57,21 @@ function App() {
           element={<OwnerDashboard />}
         />
 
+        {/* Owner Profile Verification */}
+        <Route
+          path="/shop-owner/verification"
+          element={<OwnerVerification />}
+        />
+
+        {/* Redirect old profile URL */}
         <Route
           path="/shop-owner/profile"
-          element={<OwnerProfile />}
+          element={
+            <Navigate
+              to="/shop-owner/verification"
+              replace
+            />
+          }
         />
 
         <Route
@@ -57,6 +82,11 @@ function App() {
         <Route
           path="/shop-owner/create-store"
           element={<CreateStore />}
+        />
+
+        <Route
+          path="/shop-owner/manage-store/:storeId"
+          element={<ManageStore />}
         />
 
       </Routes>

@@ -1,0 +1,262 @@
+
+.manage-store-page {
+  min-height: 80vh;
+  padding: 35px 20px 60px;
+  background: #f7f8fa;
+}
+
+.manage-store-container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.manage-store-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 25px;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.manage-store-back:hover {
+  color: #f47b20;
+}
+
+.manage-store-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.manage-store-heading h1 {
+  margin: 0 0 7px;
+  color: #222;
+  font-size: 28px;
+}
+
+.manage-store-heading p {
+  margin: 0;
+  color: #888;
+  font-size: 14px;
+}
+
+.manage-store-heading-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 55px;
+  height: 55px;
+  border-radius: 12px;
+  background: #fff0e3;
+  color: #f47b20;
+}
+
+.manage-store-card {
+  padding: 32px;
+  border: 1px solid #e9e9e9;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.manage-store-section-title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 24px;
+  color: #f47b20;
+}
+
+.manage-store-section-title h2 {
+  margin: 0 0 5px;
+  color: #252525;
+  font-size: 18px;
+}
+
+.manage-store-section-title p {
+  margin: 0;
+  color: #888;
+  font-size: 13px;
+}
+
+.manage-store-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.manage-store-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.manage-store-field label {
+  color: #444;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.manage-store-field input,
+.manage-store-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dedede;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #333;
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.manage-store-field input {
+  height: 46px;
+}
+
+.manage-store-field textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.manage-store-field input:focus,
+.manage-store-field textarea:focus {
+  border-color: #f47b20;
+}
+
+.manage-store-field small {
+  color: #999;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.manage-store-full {
+  grid-column: 1 / -1;
+}
+
+.manage-store-divider {
+  height: 1px;
+  margin: 30px 0;
+  background: #eee;
+}
+
+.manage-store-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 35px;
+  padding-top: 25px;
+  border-top: 1px solid #eee;
+}
+
+.manage-store-cancel,
+.manage-store-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.manage-store-cancel {
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #555;
+}
+
+.manage-store-save {
+  border: 1px solid #f47b20;
+  background: #f47b20;
+  color: #fff;
+}
+
+.manage-store-save:hover {
+  background: #df6810;
+}
+
+.manage-store-save:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.manage-store-alert {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.manage-store-error {
+  border: 1px solid #f1c1c1;
+  background: #fff0f0;
+  color: #b42318;
+}
+
+.manage-store-success {
+  border: 1px solid #b9e5ca;
+  background: #effaf3;
+  color: #187641;
+}
+
+.manage-store-loading {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #777;
+}
+
+.manage-store-spinner {
+  animation: manage-store-spin 1s linear infinite;
+}
+
+@keyframes manage-store-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 650px) {
+  .manage-store-page {
+    padding: 25px 14px 40px;
+  }
+
+  .manage-store-heading h1 {
+    font-size: 23px;
+  }
+
+  .manage-store-card {
+    padding: 22px 18px;
+  }
+
+  .manage-store-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .manage-store-full {
+    grid-column: auto;
+  }
+
+  .manage-store-actions {
+    flex-direction: column-reverse;
+  }
+
+  .manage-store-cancel,
+  .manage-store-save {
+    width: 100%;
+  }
+}

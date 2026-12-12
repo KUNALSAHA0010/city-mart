@@ -19,23 +19,45 @@ public class ShopOwnerProfile {
     @Column(name = "profile_image_url", length = 1000)
     private String profileImageUrl;
 
+    @Column(length = 500)
     private String address;
+
     private String city;
     private String state;
+
+    @Column(name = "postal_code")
     private String postalCode;
-    private String country;
+
+    private String country = "India";
 
     @Column(name = "id_type")
     private String idType;
 
-    // Keep this document private. Do not expose it in public responses.
+    // Private identity document URL. Never expose in public profile responses.
     @Column(name = "id_document_url", length = 1000)
     private String idDocumentUrl;
 
-    @Column(name = "verification_status")
-    private String verificationStatus = "NOT_SUBMITTED";
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
 
-    @Column(name = "created_at")
+    @Column(name = "phone_verified", nullable = false)
+    private boolean phoneVerified = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false)
+    private ShopOwnerVerificationStatus verificationStatus =
+            ShopOwnerVerificationStatus.INCOMPLETE;
+
+    @Column(name = "rejection_reason", length = 1000)
+    private String rejectionReason;
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
+
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
@@ -131,12 +153,53 @@ public class ShopOwnerProfile {
         this.idDocumentUrl = idDocumentUrl;
     }
 
-    public String getVerificationStatus() {
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public boolean isPhoneVerified() {
+        return phoneVerified;
+    }
+
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
+    }
+
+    public ShopOwnerVerificationStatus getVerificationStatus() {
         return verificationStatus;
     }
 
-    public void setVerificationStatus(String verificationStatus) {
+    public void setVerificationStatus(
+            ShopOwnerVerificationStatus verificationStatus) {
         this.verificationStatus = verificationStatus;
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason) {
+        this.rejectionReason = rejectionReason;
+    }
+
+    public LocalDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public void setSubmittedAt(LocalDateTime submittedAt) {
+        this.submittedAt = submittedAt;
+    }
+
+    public LocalDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public void setReviewedAt(LocalDateTime reviewedAt) {
+        this.reviewedAt = reviewedAt;
     }
 
     public LocalDateTime getCreatedAt() {

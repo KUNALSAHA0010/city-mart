@@ -10,7 +10,9 @@ import {
   Building2,
   CheckCircle,
   LayoutDashboard,
-  MapPin
+  MapPin,
+  Pencil,
+  ShieldCheck
 } from "lucide-react";
 
 import "./OwnerDashboard.css";
@@ -395,6 +397,17 @@ function OwnerDashboard() {
 
                       </div>
 
+                      {/* Edit Shop Button */}
+                      <div className="owner-store-actions">
+                        <Link
+                          to={`/shop-owner/manage-store/${store.id}`}
+                          className="owner-manage-store-btn"
+                        >
+                          <Pencil size={16} />
+                          Edit Shop Details
+                        </Link>
+                      </div>
+
                     </div>
                   </div>
                 );
@@ -429,6 +442,14 @@ function OwnerDashboard() {
         <aside className="dashboard-sidebar">
 
           <h2>Quick Actions</h2>
+
+          <Link
+            to="/shop-owner/verification"
+            className="quick-action"
+          >
+            <ShieldCheck size={20} />
+            <span>Verify Owner Profile</span>
+          </Link>
 
           <Link
             to="/shop-owner/buy-slot"

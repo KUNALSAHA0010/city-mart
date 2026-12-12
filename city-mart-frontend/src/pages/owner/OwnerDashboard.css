@@ -537,3 +537,30 @@
     min-height: 240px;
   }
 }
+
+.owner-store-actions {
+  display: flex;
+  margin-top: 18px;
+}
+
+.owner-manage-store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 15px;
+  border: 1px solid #f47b20;
+  border-radius: 8px;
+  background: #fff;
+  color: #f47b20;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.owner-manage-store-btn:hover {
+  background: #f47b20;
+  color: #fff;
+}

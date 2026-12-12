@@ -101,27 +101,38 @@ public class ShopOwnerProfileService {
         return profileRepository.save(profile);
     }
 
-    private ShopOwnerProfileResponse mapToResponse(
-            ShopOwnerProfile profile) {
 
-        AppUser user = profile.getUser();
+	private ShopOwnerProfileResponse mapToResponse(
+	        ShopOwnerProfile profile) {
+	
+	    AppUser user = profile.getUser();
+	
+	    return new ShopOwnerProfileResponse(
+	            user.getId(),
+	            user.getName(),
+	            user.getEmail(),
+	            user.getPhoneNumber(),
+	
+	            profile.getProfileImageUrl(),
+	            profile.getAddress(),
+	            profile.getCity(),
+	            profile.getState(),
+	            profile.getPostalCode(),
+	            profile.getCountry(),
+	            profile.getIdType(),
+	
+	            profile.isEmailVerified(),
+	            profile.isPhoneVerified(),
+	            profile.getIdDocumentUrl() != null
+	                    && !profile.getIdDocumentUrl().isBlank(),
+	
+	            profile.getVerificationStatus(),
+	            profile.getRejectionReason(),
+	
+	            profile.getCreatedAt(),
+	            profile.getUpdatedAt()
+	    );
 
-        return new ShopOwnerProfileResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getPhoneNumber(),
-                profile.getProfileImageUrl(),
-                profile.getAddress(),
-                profile.getCity(),
-                profile.getState(),
-                profile.getPostalCode(),
-                profile.getCountry(),
-                profile.getIdType(),
-                profile.getVerificationStatus(),
-                profile.getCreatedAt(),
-                profile.getUpdatedAt()
-        );
     }
     
     @Transactional
@@ -165,4 +176,51 @@ public class ShopOwnerProfileService {
             );
         }
     }
+    
+
+	@Transactional
+	public ShopOwnerProfileResponse uploadIdentityDocument(
+	        String email,
+	        MultipartFile document,
+	        String idType) {
+	
+	    AppUser user = getShopOwner(email);
+	
+	    if (idType == null || idType.isBlank()) {
+	        throw new ResponseStatusException(
+	                HttpStatus.BAD_REQUEST,
+	                "Please select an identity document type."
+	        );
+	    }
+	
+	    ShopOwnerProfile profile = profileRepository
+	            .findById(user.getId())
+	            .orElseGet(() -> createProfile(user));
+	
+	    try {
+	        Map<String, String> uploaded =
+	                cloudinaryService.uploadIdentityDocument(
+	                        document,
+	                        "shop-owners/" + user.getId() + "/identity"
+	                );
+	
+	        // Store the private asset's public ID, not a public URL.
+	        profile.setIdDocumentUrl(uploaded.get("publicId"));
+	        profile.setIdType(idType);
+	
+	        return mapToResponse(profileRepository.save(profile));
+	
+	    } catch (IllegalArgumentException e) {
+	        throw new ResponseStatusException(
+	                HttpStatus.BAD_REQUEST,
+	                e.getMessage()
+	        );
+	    } catch (IOException e) {
+	        throw new ResponseStatusException(
+	                HttpStatus.BAD_GATEWAY,
+	                "Identity document upload failed."
+	        );
+	    }
+	}
+
 }
