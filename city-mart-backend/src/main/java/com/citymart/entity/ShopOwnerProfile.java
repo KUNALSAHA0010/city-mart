@@ -33,9 +33,18 @@ public class ShopOwnerProfile {
     @Column(name = "id_type")
     private String idType;
 
-    // Private identity document URL. Never expose in public profile responses.
+    // Cloudinary public ID of the private identity document.
+    // This is NOT a public URL.
     @Column(name = "id_document_url", length = 1000)
     private String idDocumentUrl;
+
+    // Cloudinary resource type: image or raw.
+    @Column(name = "id_document_resource_type", length = 20)
+    private String idDocumentResourceType;
+
+    // Document format: jpg, png or pdf.
+    @Column(name = "id_document_format", length = 20)
+    private String idDocumentFormat;
 
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
@@ -151,6 +160,22 @@ public class ShopOwnerProfile {
 
     public void setIdDocumentUrl(String idDocumentUrl) {
         this.idDocumentUrl = idDocumentUrl;
+    }
+
+    public String getIdDocumentResourceType() {
+        return idDocumentResourceType;
+    }
+
+    public void setIdDocumentResourceType(String idDocumentResourceType) {
+        this.idDocumentResourceType = idDocumentResourceType;
+    }
+
+    public String getIdDocumentFormat() {
+        return idDocumentFormat;
+    }
+
+    public void setIdDocumentFormat(String idDocumentFormat) {
+        this.idDocumentFormat = idDocumentFormat;
     }
 
     public boolean isEmailVerified() {

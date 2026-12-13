@@ -18,11 +18,11 @@ const API_URL = "http://localhost:8080/api";
 function CreateStore() {
   const navigate = useNavigate();
 
-  const [checkingSlots, setCheckingSlots] = useState(true);
+  const [checkingAccess, setCheckingAccess] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [slotError, setSlotError] = useState("");
+  const [accessError, setAccessError] = useState("");
   const [categoryError, setCategoryError] = useState("");
   const [error, setError] = useState("");
 
@@ -40,9 +40,14 @@ function CreateStore() {
     country: ""
   });
 
-  // Check available shop slots
+  // =========================================
+  // CHECK PROFILE, APPROVAL AND SHOP SLOTS
+  // =========================================
+
   useEffect(() => {
-    const checkSlots = async () => {
+    let cancelled = false;
+
+    const checkOwnerEligibility = async () => {
       try {
         const token = localStorage.getItem("citymart_token");
 
@@ -51,7 +56,81 @@ function CreateStore() {
           return;
         }
 
-        const response = await fetch(
+        // STEP 1: FETCH OWNER PROFILE
+
+        const profileResponse = await fetch(
+          `${API_URL}/shop-owner/profile`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        if (
+          profileResponse.status === 401 ||
+          profileResponse.status === 403
+        ) {
+          navigate("/login", { replace: true });
+          return;
+        }
+
+        if (!profileResponse.ok) {
+          throw new Error(
+            "Unable to check your owner profile. Please try again."
+          );
+        }
+
+        const profile = await profileResponse.json();
+
+        if (cancelled) return;
+
+        // STEP 2: CHECK PROFILE COMPLETION
+
+        const requiredProfileFields = [
+          profile.name,
+          profile.email,
+          profile.phoneNumber,
+          profile.address,
+          profile.city,
+          profile.state,
+          profile.postalCode,
+          profile.country
+        ];
+
+        const profileComplete = requiredProfileFields.every(
+          value =>
+            value !== null &&
+            value !== undefined &&
+            String(value).trim() !== ""
+        );
+
+        if (!profileComplete) {
+          navigate("/shop-owner/profile", {
+            replace: true,
+            state: {
+              message: "Please complete your owner profile before creating a store."
+            }
+          });
+          return;
+        }
+
+        // STEP 3: CHECK OWNER VERIFICATION APPROVAL
+
+        if (profile.verificationStatus !== "APPROVED") {
+          navigate("/shop-owner/verification", {
+            replace: true,
+            state: {
+              message: "Your owner profile must be approved before creating a store."
+            }
+          });
+          return;
+        }
+
+        // STEP 4: CHECK AVAILABLE PURCHASED SLOTS
+
+        const slotResponse = await fetch(
           `${API_URL}/shop-owner/slots/my`,
           {
             method: "GET",
@@ -61,41 +140,69 @@ function CreateStore() {
           }
         );
 
-        if (response.status === 401 || response.status === 403) {
+        if (
+          slotResponse.status === 401 ||
+          slotResponse.status === 403
+        ) {
           navigate("/login", { replace: true });
           return;
         }
 
-        if (!response.ok) {
-          throw new Error("Unable to check your purchased slots.");
+        if (!slotResponse.ok) {
+          throw new Error(
+            "Unable to check your purchased shop slots."
+          );
         }
 
-        const slots = await response.json();
+        const slots = await slotResponse.json();
+
+        if (cancelled) return;
 
         const availableSlots = Array.isArray(slots)
-          ? slots.filter(slot => slot.status === "AVAILABLE")
+          ? slots.filter(
+              slot => slot.status === "AVAILABLE"
+            )
           : [];
 
         if (availableSlots.length === 0) {
-          navigate("/shop-owner/buy-slot", { replace: true });
+          navigate("/shop-owner/buy-slot", {
+            replace: true
+          });
           return;
         }
 
-        setCheckingSlots(false);
+        // ALL CHECKS PASSED
+
+        if (!cancelled) {
+          setCheckingAccess(false);
+        }
+
       } catch (err) {
-        setSlotError(err.message);
-        setCheckingSlots(false);
+        if (!cancelled) {
+          setAccessError(err.message);
+          setCheckingAccess(false);
+        }
       }
     };
 
-    checkSlots();
+    checkOwnerEligibility();
+
+    return () => {
+      cancelled = true;
+    };
+
   }, [navigate]);
 
-  // Fetch active categories from backend
+  // =========================================
+  // FETCH ACTIVE STORE CATEGORIES
+  // =========================================
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch(`${API_URL}/categories`);
+        const response = await fetch(
+          `${API_URL}/categories`
+        );
 
         if (!response.ok) {
           throw new Error("Unable to load store categories.");
@@ -104,6 +211,7 @@ function CreateStore() {
         const data = await response.json();
 
         setCategories(Array.isArray(data) ? data : []);
+
       } catch (err) {
         setCategoryError(err.message);
       } finally {
@@ -114,7 +222,10 @@ function CreateStore() {
     fetchCategories();
   }, []);
 
-  // Handle form changes
+  // =========================================
+  // HANDLE FORM CHANGES
+  // =========================================
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -124,7 +235,10 @@ function CreateStore() {
     }));
   };
 
-  // Create store through backend
+  // =========================================
+  // CREATE STORE
+  // =========================================
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -177,7 +291,9 @@ function CreateStore() {
           ? JSON.parse(responseText)
           : {};
       } catch {
-        responseData = { message: responseText };
+        responseData = {
+          message: responseText
+        };
       }
 
       if (!response.ok) {
@@ -189,8 +305,9 @@ function CreateStore() {
         );
       }
 
-      // Store was successfully created.
-      // Its purchased slot is consumed by the backend.
+      // Store created successfully.
+      // Backend consumes one purchased slot.
+
       navigate("/shop-owner/dashboard", {
         replace: true,
         state: {
@@ -206,23 +323,36 @@ function CreateStore() {
     }
   };
 
-  if (checkingSlots) {
+  // =========================================
+  // ACCESS CHECK LOADING
+  // =========================================
+
+  if (checkingAccess) {
     return (
       <div className="create-store-page">
         <div className="create-store-container">
-          <p>Checking your available shop slots...</p>
+          <p>Checking your profile, approval and purchased slots...</p>
         </div>
       </div>
     );
   }
 
-  if (slotError) {
+  // =========================================
+  // ACCESS CHECK ERROR
+  // =========================================
+
+  if (accessError) {
     return (
       <div className="create-store-page">
         <div className="create-store-container">
-          <p className="error-message">{slotError}</p>
+          <p className="error-message">
+            {accessError}
+          </p>
 
-          <button onClick={() => window.location.reload()}>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+          >
             Try Again
           </button>
         </div>
@@ -230,16 +360,23 @@ function CreateStore() {
     );
   }
 
+  // =========================================
+  // CREATE STORE FORM
+  // =========================================
+
   return (
     <div className="create-store-page">
       <div className="create-store-container">
 
         {/* Header */}
+
         <div className="create-store-header">
           <button
             type="button"
             className="back-button"
-            onClick={() => navigate("/shop-owner/dashboard")}
+            onClick={() =>
+              navigate("/shop-owner/dashboard")
+            }
           >
             <ArrowLeft size={18} />
             Back to Dashboard
@@ -260,6 +397,7 @@ function CreateStore() {
         </div>
 
         {/* Form */}
+
         <form
           className="create-store-form"
           onSubmit={handleSubmit}
@@ -271,8 +409,11 @@ function CreateStore() {
           </div>
 
           {/* Store Name */}
+
           <div className="form-group">
-            <label htmlFor="storeName">Store Name *</label>
+            <label htmlFor="storeName">
+              Store Name *
+            </label>
 
             <input
               id="storeName"
@@ -286,6 +427,7 @@ function CreateStore() {
           </div>
 
           {/* Category */}
+
           <div className="form-group">
             <label htmlFor="categoryId">
               <Tag size={16} />
@@ -298,7 +440,10 @@ function CreateStore() {
               value={formData.categoryId}
               onChange={handleChange}
               required
-              disabled={loadingCategories || !!categoryError}
+              disabled={
+                loadingCategories ||
+                !!categoryError
+              }
             >
               <option value="">
                 {loadingCategories
@@ -324,6 +469,7 @@ function CreateStore() {
           </div>
 
           {/* Description */}
+
           <div className="form-group">
             <label htmlFor="description">
               <FileText size={16} />
@@ -347,6 +493,7 @@ function CreateStore() {
           </div>
 
           {/* Phone */}
+
           <div className="form-group">
             <label htmlFor="phoneNumber">
               <Phone size={16} />
@@ -365,8 +512,11 @@ function CreateStore() {
           </div>
 
           {/* Address */}
+
           <div className="form-group">
-            <label htmlFor="address">Street Address *</label>
+            <label htmlFor="address">
+              Street Address *
+            </label>
 
             <input
               id="address"
@@ -380,9 +530,12 @@ function CreateStore() {
           </div>
 
           {/* City and State */}
+
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="city">City *</label>
+              <label htmlFor="city">
+                City *
+              </label>
 
               <input
                 id="city"
@@ -396,7 +549,9 @@ function CreateStore() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="state">State *</label>
+              <label htmlFor="state">
+                State *
+              </label>
 
               <input
                 id="state"
@@ -411,9 +566,12 @@ function CreateStore() {
           </div>
 
           {/* Postal Code and Country */}
+
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="postalCode">Postal Code *</label>
+              <label htmlFor="postalCode">
+                Postal Code *
+              </label>
 
               <input
                 id="postalCode"
@@ -427,7 +585,9 @@ function CreateStore() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="country">Country *</label>
+              <label htmlFor="country">
+                Country *
+              </label>
 
               <select
                 id="country"
@@ -436,7 +596,10 @@ function CreateStore() {
                 onChange={handleChange}
                 required
               >
-                <option value="">Select country</option>
+                <option value="">
+                  Select country
+                </option>
+
                 <option value="India">India</option>
                 <option value="Bangladesh">Bangladesh</option>
                 <option value="Nepal">Nepal</option>
@@ -446,7 +609,9 @@ function CreateStore() {
                 <option value="United Kingdom">United Kingdom</option>
                 <option value="Canada">Canada</option>
                 <option value="Australia">Australia</option>
-                <option value="United Arab Emirates">United Arab Emirates</option>
+                <option value="United Arab Emirates">
+                  United Arab Emirates
+                </option>
                 <option value="Singapore">Singapore</option>
                 <option value="Other">Other</option>
               </select>
@@ -454,18 +619,22 @@ function CreateStore() {
           </div>
 
           {/* Error */}
+
           {error && (
             <div className="error-message">
               {error}
             </div>
           )}
 
-          {/* Submit */}
+          {/* Actions */}
+
           <div className="create-store-actions">
             <button
               type="button"
               className="cancel-button"
-              onClick={() => navigate("/shop-owner/dashboard")}
+              onClick={() =>
+                navigate("/shop-owner/dashboard")
+              }
               disabled={submitting}
             >
               Cancel
@@ -481,8 +650,13 @@ function CreateStore() {
                 !!categoryError
               }
             >
-              {submitting ? "Creating Store..." : "Create Store"}
-              {!submitting && <ArrowRight size={18} />}
+              {submitting
+                ? "Creating Store..."
+                : "Create Store"}
+
+              {!submitting && (
+                <ArrowRight size={18} />
+              )}
             </button>
           </div>
 

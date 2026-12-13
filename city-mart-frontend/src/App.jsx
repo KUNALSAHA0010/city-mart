@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -14,6 +14,7 @@ import CustomerProfile from "./pages/customer/CustomerProfile";
 
 // Shop Owner Pages
 import OwnerDashboard from "./pages/owner/OwnerDashboard";
+import OwnerProfile from "./pages/owner/OwnerProfile";
 import OwnerVerification from "./pages/owner/OwnerVerification";
 import BuySlot from "./pages/owner/BuySlot";
 import CreateStore from "./pages/owner/CreateStore";
@@ -27,8 +28,14 @@ function App() {
       <Navbar />
 
       <Routes>
-        {/* Public Pages */}
-        <Route path="/" element={<Home />} />
+        {/* ================================
+            PUBLIC PAGES
+        ================================= */}
+
+        <Route
+          path="/"
+          element={<Home />}
+        />
 
         <Route
           path="/store/:slug"
@@ -45,45 +52,50 @@ function App() {
           element={<Register />}
         />
 
-        {/* Customer Pages */}
+        {/* ================================
+            CUSTOMER PAGES
+        ================================= */}
+
         <Route
           path="/customer/profile"
           element={<CustomerProfile />}
         />
 
-        {/* Shop Owner Pages */}
+        {/* ================================
+            SHOP OWNER PAGES
+        ================================= */}
+
+        {/* Shop Owner Dashboard */}
         <Route
           path="/shop-owner/dashboard"
           element={<OwnerDashboard />}
         />
 
-        {/* Owner Profile Verification */}
+        {/* Shop Owner My Profile */}
+        <Route
+          path="/shop-owner/profile"
+          element={<OwnerProfile />}
+        />
+
+        {/* Shop Owner Verification */}
         <Route
           path="/shop-owner/verification"
           element={<OwnerVerification />}
         />
 
-        {/* Redirect old profile URL */}
-        <Route
-          path="/shop-owner/profile"
-          element={
-            <Navigate
-              to="/shop-owner/verification"
-              replace
-            />
-          }
-        />
-
+        {/* Buy Shop Listing Slot */}
         <Route
           path="/shop-owner/buy-slot"
           element={<BuySlot />}
         />
 
+        {/* Create Store */}
         <Route
           path="/shop-owner/create-store"
           element={<CreateStore />}
         />
 
+        {/* Manage Store */}
         <Route
           path="/shop-owner/manage-store/:storeId"
           element={<ManageStore />}

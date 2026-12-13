@@ -1,106 +1,517 @@
 
+/* =========================================
+   OWNER VERIFICATION PAGE
+========================================= */
+
 .owner-verification-page {
-  min-height: 80vh;
+  min-height: 100vh;
   padding: 35px 20px 60px;
-  background: #f7f8fa;
+  background: #f8fafc;
 }
 
 .owner-verification-container {
-  max-width: 1000px;
+  max-width: 950px;
   margin: 0 auto;
 }
 
+/* =========================================
+   BACK LINK
+========================================= */
+
+.profile-back-link,
 .verification-back-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 25px;
-  color: #666;
+  color: #64748b;
   text-decoration: none;
   font-size: 14px;
+  transition: color 0.2s ease;
 }
 
+.profile-back-link:hover,
 .verification-back-link:hover {
-  color: #f47b20;
+  color: #f97316;
 }
 
-.verification-heading {
+/* =========================================
+   PAGE HEADING
+========================================= */
+
+.owner-verification-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 25px;
+  gap: 18px;
+  margin: 30px 0;
 }
 
-.verification-heading span {
-  color: #f47b20;
+.verification-heading-icon {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: #fff0e6;
+  color: #f97316;
+}
+
+.profile-eyebrow {
+  margin: 0;
+  color: #f97316;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
 }
 
-.verification-heading h1 {
-  margin: 8px 0;
-  color: #222;
-  font-size: 28px;
+.owner-verification-heading h1 {
+  margin: 5px 0;
+  color: #172033;
+  font-size: 30px;
 }
 
-.verification-heading p {
-  margin: 0;
-  color: #888;
+.owner-verification-heading p {
+  margin: 5px 0 0;
+  color: #64748b;
   font-size: 14px;
 }
 
-.verification-heading-icon {
-  width: 60px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 13px;
-  background: #fff0e3;
-  color: #f47b20;
+/* =========================================
+   GENERAL CARDS
+========================================= */
+
+.verification-status-card,
+.verification-section,
+.verification-checklist {
+  padding: 25px;
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 15px;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.025);
 }
+
+/* =========================================
+   OVERALL VERIFICATION STATUS
+========================================= */
 
 .verification-status-card {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 15px;
-  padding: 18px;
-  margin-bottom: 20px;
-  border: 1px solid #eee;
-  border-radius: 10px;
-  background: #fff;
+}
+
+.verification-card-label {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.verification-status-card h2 {
+  margin: 8px 0 0;
+  color: #f97316;
+  font-size: 21px;
 }
 
 .verification-status-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #d97706;
 }
 
-.verification-status-card strong {
-  color: #333;
-  font-size: 15px;
+.verification-status-icon.success {
+  color: #16a34a;
 }
 
-.verification-status-card p {
+/* =========================================
+   SECTION HEADINGS
+========================================= */
+
+.verification-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 22px;
+  color: #f97316;
+}
+
+.verification-section-heading > svg {
+  flex-shrink: 0;
+}
+
+.verification-section-heading h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 19px;
+}
+
+.verification-section-heading p {
   margin: 5px 0 0;
-  color: #777;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   CONTACT DETAILS
+========================================= */
+
+.verification-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.verification-contact input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dbe1e8;
+  border-radius: 9px;
+  outline: none;
+  background: #f8fafc;
+  color: #172033;
+  font: inherit;
+}
+
+.verified-label,
+.unverified-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.verified-label {
+  color: #15803d;
+}
+
+.unverified-label {
+  color: #d97706;
+}
+
+/* =========================================
+   FORM INPUTS
+========================================= */
+
+.verification-section select,
+.verification-otp-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #dbe1e8;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #172033;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.verification-section select:focus,
+.verification-otp-row input:focus,
+.verification-contact input:focus {
+  border-color: #f97316;
+}
+
+.verification-section select:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.verification-field-label {
+  display: block;
+  margin: 16px 0 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.verification-action-btn,
+.verification-otp-row button,
+.verification-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #f97316;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.verification-action-btn:hover,
+.verification-otp-row button:hover,
+.verification-submit-btn:hover {
+  background: #ea580c;
+}
+
+.verification-action-btn:disabled,
+.verification-otp-row button:disabled,
+.verification-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.verification-submit-btn {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 5px;
+}
+
+/* =========================================
+   EMAIL OTP
+========================================= */
+
+.verification-otp-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.verification-otp-row input {
+  flex: 1;
+}
+
+/* =========================================
+   DOCUMENT UPLOAD
+========================================= */
+
+.verification-upload-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 150px;
+  padding: 30px 15px;
+  margin-top: 18px;
+  border: 2px dashed #fdba74;
+  border-radius: 12px;
+  background: #fffaf5;
+  color: #f97316;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.verification-upload-area:hover {
+  border-color: #f97316;
+  background: #fff4e9;
+}
+
+.verification-upload-area strong {
+  max-width: 100%;
+  color: #334155;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.verification-upload-area span {
+  color: #64748b;
   font-size: 13px;
 }
 
-.status-approved .verification-status-icon {
-  color: #16834b;
+.verification-upload-area input {
+  display: none;
 }
 
-.status-pending .verification-status-icon {
-  color: #b7791f;
+.verification-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 17px 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.status-rejected .verification-status-icon,
-.status-incomplete .verification-status-icon {
-  color: #e0781a;
+.verification-security-note svg {
+  flex-shrink: 0;
+  color: #f97316;
 }
+
+/* =========================================
+   DOCUMENT SUBMITTED SUCCESS
+========================================= */
+
+.document-submitted-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.document-submitted-status svg {
+  flex-shrink: 0;
+  color: #16a34a;
+}
+
+/* =========================================
+   REVIEW DOCUMENT / UPLOAD AGAIN
+========================================= */
+
+.document-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.document-action-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.document-action-buttons button svg {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   SECTION MESSAGE BOXES
+========================================= */
+
+.profile-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px 15px;
+  margin-top: 15px;
+  border: 1px solid #dbeafe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+/* Messages inside verification sections */
+.verification-section .profile-message {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+/* Success */
+.profile-message.success {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+/* Error */
+.profile-message.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Info */
+.profile-message.info {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+/* =========================================
+   VERIFICATION CHECKLIST
+========================================= */
+
+.verification-checklist h2 {
+  margin: 0 0 15px;
+  color: #172033;
+  font-size: 19px;
+}
+
+.verification-checklist > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #edf0f3;
+  color: #475569;
+  font-size: 14px;
+}
+
+.verification-checklist svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+/* Completed items: green tick */
+.verification-checklist .checklist-completed svg {
+  color: #16a34a;
+}
+
+/* Pending items: amber clock */
+.verification-checklist .checklist-pending svg {
+  color: #d97706;
+}
+
+/* =========================================
+   PENDING / APPROVED NOTES
+========================================= */
+
+.verification-pending-note,
+.verification-approved-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px;
+  margin-top: 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.verification-pending-note {
+  background: #fff8e8;
+  color: #946200;
+}
+
+.verification-approved-note {
+  background: #effaf3;
+  color: #187641;
+}
+
+/* =========================================
+   LEGACY VERIFICATION ELEMENTS
+   Retained for compatibility with existing pages
+========================================= */
 
 .verification-alert {
   display: flex;
@@ -122,35 +533,6 @@
   border: 1px solid #b9e5ca;
   background: #effaf3;
   color: #187641;
-}
-
-.verification-section {
-  padding: 28px;
-  margin-bottom: 20px;
-  border: 1px solid #e9e9e9;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.025);
-}
-
-.verification-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-  color: #f47b20;
-}
-
-.verification-section-heading h2 {
-  margin: 0 0 5px;
-  color: #292929;
-  font-size: 18px;
-}
-
-.verification-section-heading p {
-  margin: 0;
-  color: #888;
-  font-size: 13px;
 }
 
 .verification-profile-header {
@@ -254,12 +636,6 @@
   resize: vertical;
 }
 
-.verification-field input:focus,
-.verification-field textarea:focus,
-.verification-field select:focus {
-  border-color: #f47b20;
-}
-
 .verification-field input:disabled,
 .verification-field textarea:disabled,
 .verification-field select:disabled {
@@ -306,8 +682,7 @@
   font-weight: 600;
 }
 
-.verification-secondary-button,
-.verification-otp-row button {
+.verification-secondary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -322,28 +697,9 @@
   cursor: pointer;
 }
 
-.verification-secondary-button:disabled,
-.verification-otp-row button:disabled {
+.verification-secondary-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.verification-otp-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.verification-otp-row input {
-  width: 190px;
-  padding: 10px 13px;
-  border: 1px solid #ddd;
-  border-radius: 7px;
-  outline: none;
-}
-
-.verification-otp-row input:focus {
-  border-color: #f47b20;
 }
 
 .verification-document-upload {
@@ -420,27 +776,9 @@
   cursor: not-allowed;
 }
 
-.verification-pending-note,
-.verification-approved-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 17px;
-  margin-top: 20px;
-  border-radius: 8px;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.verification-pending-note {
-  background: #fff8e8;
-  color: #946200;
-}
-
-.verification-approved-note {
-  background: #effaf3;
-  color: #187641;
-}
+/* =========================================
+   LOADING
+========================================= */
 
 .owner-verification-loading {
   min-height: 60vh;
@@ -462,97 +800,27 @@
   }
 }
 
-@media (max-width: 650px) {
-  .owner-verification-page {
-    padding: 25px 14px 40px;
-  }
-
-  .verification-heading h1 {
-    font-size: 23px;
-  }
-
-  .verification-section {
-    padding: 21px 17px;
-  }
-
-  .verification-fields-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .verification-full-width {
-    grid-column: auto;
-  }
-
-  .verification-contact-row {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .verification-otp-row {
-    flex-direction: column;
-  }
-
-  .verification-otp-row input {
-    width: 100%;
-  }
-
-  .verification-bottom-actions {
-    flex-direction: column;
-  }
-
-  .verification-save-button,
-  .verification-submit-button {
-    width: 100%;
-  }
-}
-
-.verification-otp-message {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 11px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.verification-otp-success {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
-}
-
-.verification-otp-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-.verification-otp-message svg {
-  flex-shrink: 0;
-}
-
-/* Profile picture crop modal */
+/* =========================================
+   PROFILE IMAGE CROP MODAL
+========================================= */
 
 .crop-modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
 }
 
 .crop-modal {
   width: 100%;
   max-width: 480px;
-  background: #ffffff;
-  border-radius: 16px;
   padding: 22px;
+  border-radius: 16px;
+  background: #fff;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 
@@ -571,34 +839,34 @@
 
 .crop-modal-header p {
   margin: 0;
-  color: #777777;
+  color: #777;
   font-size: 13px;
 }
 
 .crop-close-btn {
-  border: none;
-  background: #f1f1f1;
-  border-radius: 50%;
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f1f1f1;
   font-size: 23px;
   cursor: pointer;
-  flex-shrink: 0;
 }
 
 .crop-container {
   position: relative;
   height: 320px;
-  background: #222222;
   overflow: hidden;
   border-radius: 10px;
+  background: #222;
 }
 
 .crop-zoom-control {
-  margin-top: 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-top: 20px;
 }
 
 .crop-zoom-control label {
@@ -608,7 +876,7 @@
 
 .crop-zoom-control input {
   width: 100%;
-  accent-color: #2563eb;
+  accent-color: #f97316;
   cursor: pointer;
 }
 
@@ -622,28 +890,89 @@
 .crop-cancel-btn,
 .crop-save-btn {
   padding: 11px 20px;
-  border-radius: 8px;
   border: none;
-  cursor: pointer;
+  border-radius: 8px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .crop-cancel-btn {
-  background: #eeeeee;
-  color: #333333;
+  background: #eee;
+  color: #333;
 }
 
 .crop-save-btn {
-  background: #2563eb;
-  color: #ffffff;
+  background: #f97316;
+  color: #fff;
 }
 
 .crop-save-btn:hover {
-  background: #1d4ed8;
+  background: #ea580c;
 }
 
 .crop-cancel-btn:hover {
-  background: #dddddd;
+  background: #ddd;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 650px) {
+  .owner-verification-page {
+    padding: 25px 14px 40px;
+  }
+
+  .owner-verification-heading {
+    align-items: flex-start;
+    gap: 13px;
+  }
+
+  .owner-verification-heading h1 {
+    font-size: 24px;
+  }
+
+  .verification-section,
+  .verification-status-card,
+  .verification-checklist {
+    padding: 18px;
+  }
+
+  .verification-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .verification-full-width {
+    grid-column: auto;
+  }
+
+  .verification-contact,
+  .verification-otp-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .verification-contact .verified-label,
+  .verification-contact .unverified-label {
+    align-self: flex-start;
+  }
+
+  .document-action-buttons {
+    flex-direction: column;
+  }
+
+  .document-action-buttons button {
+    width: 100%;
+  }
+
+  .verification-bottom-actions {
+    flex-direction: column;
+  }
+
+  .verification-save-button,
+  .verification-submit-button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 500px) {
@@ -657,5 +986,109 @@
 
   .crop-modal-actions button {
     flex: 1;
+  }
+}
+
+/* =========================================
+   NEW CONFIRMATION POPUP
+========================================= */
+
+.verification-confirm-modal {
+  max-width: 460px;
+}
+
+.verification-confirm-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-top: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.verification-confirm-file svg {
+  flex-shrink: 0;
+  color: #f97316;
+}
+
+.verification-confirm-warning {
+  margin: 15px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   REJECTED VERIFICATION NOTE
+========================================= */
+
+.verification-rejected-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 15px;
+  margin-bottom: 18px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.verification-rejected-note svg {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   REJECTION REASON POPUP
+========================================= */
+
+.verification-rejection-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.verification-rejection-reason svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.verification-rejection-reason p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   CROP EDITOR
+========================================= */
+
+.crop-container {
+  touch-action: none;
+}
+
+/* =========================================
+   NEW POPUP RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 500px) {
+  .verification-confirm-modal .crop-modal-actions {
+    flex-direction: column;
+  }
+
+  .verification-confirm-modal .crop-modal-actions button {
+    width: 100%;
   }
 }

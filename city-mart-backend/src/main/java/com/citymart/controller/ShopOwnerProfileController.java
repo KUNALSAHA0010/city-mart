@@ -8,8 +8,9 @@ import com.citymart.entity.UserRole;
 import com.citymart.repository.UserRepository;
 import com.citymart.service.ShopOwnerOtpService;
 import com.citymart.service.ShopOwnerProfileService;
-import org.springframework.web.bind.annotation.RequestParam;
+import com.citymart.service.ShopOwnerProfileService.IdentityDocumentFile;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -48,8 +49,7 @@ public class ShopOwnerProfileController {
             @RequestBody ShopOwnerProfileRequest request) {
 
         return profileService.updateProfile(
-                principal.getName(),
-                request
+                principal.getName(), request
         );
     }
 
@@ -62,18 +62,15 @@ public class ShopOwnerProfileController {
             @RequestPart("file") MultipartFile file) {
 
         return profileService.uploadProfileImage(
-                principal.getName(),
-                file
+                principal.getName(), file
         );
     }
 
-    // Send email OTP
     @PostMapping("/email/send-otp")
     public ResponseEntity<?> sendEmailOtp(
             Authentication authentication) {
 
         AppUser user = getAuthenticatedShopOwner(authentication);
-
         otpService.sendEmailOtp(user.getId());
 
         return ResponseEntity.ok(
@@ -81,7 +78,6 @@ public class ShopOwnerProfileController {
         );
     }
 
-    // Verify email OTP
     @PostMapping("/email/verify-otp")
     public ResponseEntity<?> verifyEmailOtp(
             @RequestBody Map<String, String> request,
@@ -90,8 +86,7 @@ public class ShopOwnerProfileController {
         AppUser user = getAuthenticatedShopOwner(authentication);
 
         otpService.verifyEmailOtp(
-                user.getId(),
-                request.get("otp")
+                user.getId(), request.get("otp")
         );
 
         return ResponseEntity.ok(
@@ -99,21 +94,29 @@ public class ShopOwnerProfileController {
         );
     }
 
-    // Send phone OTP (requires SMS provider)
+    // Existing MSG91 endpoints preserved.
     @PostMapping("/phone/send-otp")
     public ResponseEntity<?> sendPhoneOtp(
+            @RequestBody Map<String, String> request,
             Authentication authentication) {
 
         AppUser user = getAuthenticatedShopOwner(authentication);
 
-        otpService.sendPhoneOtp(user.getId());
+        String countryCode = request.get("countryCode");
+
+        if (countryCode == null || countryCode.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Please select your country calling code."
+            );
+        }
+
+        otpService.sendPhoneOtp(user.getId(), countryCode);
 
         return ResponseEntity.ok(
                 Map.of("message", "Phone OTP sent successfully.")
         );
     }
 
-    // Verify phone OTP
     @PostMapping("/phone/verify-otp")
     public ResponseEntity<?> verifyPhoneOtp(
             @RequestBody Map<String, String> request,
@@ -122,13 +125,57 @@ public class ShopOwnerProfileController {
         AppUser user = getAuthenticatedShopOwner(authentication);
 
         otpService.verifyPhoneOtp(
-                user.getId(),
-                request.get("otp")
+                user.getId(), request.get("otp")
         );
 
         return ResponseEntity.ok(
                 Map.of("message", "Phone verified successfully.")
         );
+    }
+
+    @PostMapping(
+            value = "/identity-document",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ShopOwnerProfileResponse uploadIdentityDocument(
+            Authentication authentication,
+            @RequestPart("document") MultipartFile document,
+            @RequestParam("idType") String idType) {
+
+        AppUser user = getAuthenticatedShopOwner(authentication);
+
+        return profileService.uploadIdentityDocument(
+                user.getEmail(), document, idType
+        );
+    }
+
+    // =========================================
+    // REVIEW OWN IDENTITY DOCUMENT
+    // =========================================
+
+    @GetMapping("/identity-document")
+    public ResponseEntity<byte[]> reviewIdentityDocument(
+            Authentication authentication) {
+
+        AppUser user = getAuthenticatedShopOwner(authentication);
+
+        IdentityDocumentFile document =
+                profileService.getOwnerIdentityDocument(
+                        user.getEmail()
+                );
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        document.contentType()
+                ))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" +
+                                document.filename() + "\""
+                )
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(document.content());
     }
 
     private AppUser getAuthenticatedShopOwner(
@@ -152,22 +199,4 @@ public class ShopOwnerProfileController {
 
         return user;
     }
-    
-
-	@PostMapping(
-	        value = "/identity-document",
-	        consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-	)
-	public ShopOwnerProfileResponse uploadIdentityDocument(
-	        Authentication authentication,
-	        @RequestPart("document") MultipartFile document,
-	        @RequestParam("idType") String idType) {
-	
-	    return profileService.uploadIdentityDocument(
-	            authentication.getName(),
-	            document,
-	            idType
-	    );
-	}
-
 }

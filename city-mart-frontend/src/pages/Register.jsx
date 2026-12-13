@@ -13,29 +13,32 @@ import {
 } from "lucide-react";
 
 function Register() {
-
   const navigate = useNavigate();
 
   const [role, setRole] = useState("CUSTOMER");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    password: "",
-    storeName: ""
+    password: ""
   });
 
   function handleChange(e) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value
+    }));
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setLoading(true);
 
     try {
       const response = await fetch(
@@ -46,10 +49,10 @@ function Register() {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
+            name: formData.name.trim(),
+            email: formData.email.trim().toLowerCase(),
             password: formData.password,
-            phoneNumber: formData.phone,
+            phoneNumber: formData.phone.trim(),
             role: role
           })
         }
@@ -69,6 +72,8 @@ function Register() {
 
     } catch (error) {
       alert(error.message || "Unable to connect to server.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -158,22 +163,6 @@ function Register() {
             />
           </div>
 
-          {role === "SHOP_OWNER" && (
-            <>
-              <label>Store Name</label>
-              <div className="auth-input">
-                <Store size={19} />
-                <input
-                  name="storeName"
-                  placeholder="Enter your business name"
-                  value={formData.storeName}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </>
-          )}
-
           <label>Password</label>
           <div className="auth-input">
             <Lock size={19} />
@@ -198,8 +187,14 @@ function Register() {
             </button>
           </div>
 
-          <button type="submit" className="auth-submit">
-            Create {role === "CUSTOMER" ? "Customer" : "Shop Owner"} Account
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading
+              ? "Creating Account..."
+              : `Create ${role === "CUSTOMER" ? "Customer" : "Shop Owner"} Account`}
           </button>
 
         </form>

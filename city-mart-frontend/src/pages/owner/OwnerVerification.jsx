@@ -1,1352 +1,945 @@
 
-import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import Cropper from "react-easy-crop";
-
 import {
-  ArrowLeft,
-  UserRound,
+  ShieldCheck,
   Mail,
   Phone,
-  MapPin,
-  ShieldCheck,
-  FileText,
-  Camera,
-  Send,
+  Upload,
   CheckCircle,
   Clock,
-  AlertCircle,
-  Save,
-  LoaderCircle
+  ArrowLeft,
+  FileCheck,
+  Eye,
+  RefreshCw,
+  AlertCircle
 } from "lucide-react";
-
+import { Link } from "react-router-dom";
 import "./OwnerVerification.css";
 
 const API_URL = "http://localhost:8080/api";
 
-const initialProfile = {
-  userId: "",
-  name: "",
-  email: "",
-  phoneNumber: "",
-  profileImageUrl: "",
-  address: "",
-  city: "",
-  state: "",
-  postalCode: "",
-  country: "India",
-  idType: "",
-  emailVerified: false,
-  phoneVerified: false,
-  identityDocumentUploaded: false,
-  verificationStatus: "INCOMPLETE",
-  rejectionReason: "",
-  createdAt: "",
-  updatedAt: ""
-};
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
 
-// Load an image for cropping.
-const createImage = (url) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-
-    image.addEventListener("load", () => resolve(image));
-    image.addEventListener("error", reject);
-
-    image.src = url;
-  });
-
-// Generate a cropped image using canvas.
-const getCroppedImg = async (imageSrc, pixelCrop) => {
-  const image = await createImage(imageSrc);
-
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-
-  if (!context) {
-    throw new Error("Canvas is not supported.");
+  if (!response.ok) {
+    throw new Error(data.message || data.error || "Request failed.");
   }
 
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
+  return data;
+}
+
+function createImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => resolve(image));
+    image.addEventListener("error", reject);
+    image.src = url;
+  });
+}
+
+async function getCroppedFile(imageUrl, cropPixels, originalName) {
+  const image = await createImage(imageUrl);
+  const canvas = document.createElement("canvas");
+
+  canvas.width = cropPixels.width;
+  canvas.height = cropPixels.height;
+
+  const context = canvas.getContext("2d");
 
   context.drawImage(
     image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
+    cropPixels.x,
+    cropPixels.y,
+    cropPixels.width,
+    cropPixels.height,
     0,
     0,
-    pixelCrop.width,
-    pixelCrop.height
+    cropPixels.width,
+    cropPixels.height
   );
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          resolve(blob);
-        } else {
-          reject(new Error("Could not crop image."));
-        }
-      },
-      "image/jpeg",
-      0.92
-    );
-  });
-};
+  const blob = await new Promise((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.95)
+  );
+
+  if (!blob) {
+    throw new Error("Unable to crop this image.");
+  }
+
+  return new File(
+    [blob],
+    originalName.replace(/\.[^.]+$/, ".jpg"),
+    { type: "image/jpeg" }
+  );
+}
 
 function OwnerVerification() {
-  const navigate = useNavigate();
   const token = localStorage.getItem("citymart_token");
 
-  const [profile, setProfile] = useState(initialProfile);
-
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [otpLoading, setOtpLoading] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const [emailMessage, setEmailMessage] = useState("");
+  const [emailMessageType, setEmailMessageType] = useState("info");
+
+  const [documentMessage, setDocumentMessage] = useState("");
+  const [documentMessageType, setDocumentMessageType] = useState("info");
+
+  const [pageMessage, setPageMessage] = useState("");
+
+  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(true);
+
+  const [verificationStatus, setVerificationStatus] =
+    useState("INCOMPLETE");
+
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const [emailOtp, setEmailOtp] = useState("");
-  const [phoneOtp, setPhoneOtp] = useState("");
-
   const [emailOtpSent, setEmailOtpSent] = useState(false);
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
 
-  const [emailOtpMessage, setEmailOtpMessage] = useState("");
-  const [phoneOtpMessage, setPhoneOtpMessage] = useState("");
+  const [idType, setIdType] = useState("");
+  const [idDocument, setIdDocument] = useState(null);
+  const [documentSubmitted, setDocumentSubmitted] = useState(false);
 
-  const [emailOtpMessageType, setEmailOtpMessageType] = useState("");
-  const [phoneOtpMessageType, setPhoneOtpMessageType] = useState("");
+  const [showUploadForm, setShowUploadForm] = useState(false);
 
-  // Cropped profile picture state.
-  const [profileImage, setProfileImage] = useState(null);
-  const [profileImagePreview, setProfileImagePreview] = useState("");
-  const [selectedImage, setSelectedImage] = useState(null);
-
+  // Crop editor
+  const [cropImageUrl, setCropImageUrl] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [originalImageName, setOriginalImageName] = useState("");
 
-  const [identityDocument, setIdentityDocument] = useState(null);
+  // Confirmation and rejection popups
+  const [showSubmitConfirmation, setShowSubmitConfirmation] =
+    useState(false);
+  const [showIssuePopup, setShowIssuePopup] = useState(false);
 
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-
-  const headers = {
-    Authorization: `Bearer ${token}`
+  const showEmailMessage = (text, type = "info") => {
+    setEmailMessage(text);
+    setEmailMessageType(type);
   };
 
-  const isApproved = profile.verificationStatus === "APPROVED";
-  const isPending = profile.verificationStatus === "PENDING";
-  const isRejected = profile.verificationStatus === "REJECTED";
+  const showDocumentMessage = (text, type = "info") => {
+    setDocumentMessage(text);
+    setDocumentMessageType(type);
+  };
 
-  const isEditable = !isApproved && !isPending;
-
-  // Clean up temporary crop image URL.
   useEffect(() => {
     return () => {
-      if (selectedImage) {
-        URL.revokeObjectURL(selectedImage);
+      if (cropImageUrl) {
+        URL.revokeObjectURL(cropImageUrl);
       }
     };
-  }, [selectedImage]);
+  }, [cropImageUrl]);
 
-  // Clean up cropped image preview URL.
-  useEffect(() => {
-    return () => {
-      if (profileImagePreview) {
-        URL.revokeObjectURL(profileImagePreview);
+  // LOAD PROFILE
+  const loadProfile = async () => {
+    const response = await fetch(`${API_URL}/shop-owner/profile`, {
+      headers: {
+        Authorization: `Bearer ${token}`
       }
-    };
-  }, [profileImagePreview]);
+    });
 
-  // Load shop owner profile.
+    const data = await readResponse(response);
+
+    setEmail(data.email || "");
+    setPhoneNumber(data.phoneNumber || "");
+    setEmailVerified(data.emailVerified === true);
+
+    // Temporary development-only mobile verification bypass.
+    setPhoneVerified(true);
+
+    setVerificationStatus(data.verificationStatus || "INCOMPLETE");
+    setIdType(data.idType || "");
+    setRejectionReason(data.rejectionReason || "");
+
+    setDocumentSubmitted(data.identityDocumentUploaded === true);
+  };
+
   useEffect(() => {
     if (!token) {
-      navigate("/login", { replace: true });
+      setPageMessage("Please log in to access owner verification.");
+      setLoading(false);
       return;
     }
 
     let active = true;
 
-    const fetchProfile = async () => {
-      try {
-        const response = await fetch(
-          `${API_URL}/shop-owner/profile`,
-          { headers }
-        );
-
-        if (response.status === 401 || response.status === 403) {
-          navigate("/login", { replace: true });
-          return;
-        }
-
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to load owner profile."
-          );
-        }
-
-        if (active) {
-          setProfile({
-            ...initialProfile,
-            ...data
-          });
-        }
-      } catch (err) {
-        if (active) {
-          setError(err.message || "Unable to load profile.");
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+    fetch(`${API_URL}/shop-owner/profile`, {
+      headers: {
+        Authorization: `Bearer ${token}`
       }
-    };
+    })
+      .then(readResponse)
+      .then((data) => {
+        if (!active) return;
 
-    fetchProfile();
+        setEmail(data.email || "");
+        setPhoneNumber(data.phoneNumber || "");
+        setEmailVerified(data.emailVerified === true);
+        setPhoneVerified(true);
+
+        setVerificationStatus(data.verificationStatus || "INCOMPLETE");
+        setIdType(data.idType || "");
+        setRejectionReason(data.rejectionReason || "");
+        setDocumentSubmitted(data.identityDocumentUploaded === true);
+      })
+      .catch((error) => {
+        if (active) setPageMessage(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
     };
-  }, [navigate, token]);
+  }, [token]);
 
-  // Handle profile field changes.
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  // EMAIL OTP - PRESERVED
+  const sendEmailOtp = async () => {
+    setBusy(true);
+    setEmailMessage("");
 
-    setProfile((previous) => ({
-      ...previous,
-      [name]: value
-    }));
+    try {
+      const response = await fetch(
+        `${API_URL}/shop-owner/profile/email/send-otp`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      await readResponse(response);
+
+      setEmailOtpSent(true);
+      showEmailMessage("Email OTP sent. Please check your inbox.", "success");
+    } catch (error) {
+      showEmailMessage(error.message, "error");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  // Select profile picture and open cropper.
-  const handleProfileImageSelect = (event) => {
-    const file = event.target.files?.[0];
+  const verifyEmailOtp = async () => {
+    if (!/^\d{6}$/.test(emailOtp)) {
+      showEmailMessage("Enter the 6-digit email OTP.", "error");
+      return;
+    }
 
-    // Allow selecting the same file again.
-    event.target.value = "";
+    setBusy(true);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/shop-owner/profile/email/verify-otp`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ otp: emailOtp })
+        }
+      );
+
+      await readResponse(response);
+
+      setEmailVerified(true);
+      setEmailOtp("");
+      setEmailOtpSent(false);
+
+      showEmailMessage("Email verified successfully.", "success");
+    } catch (error) {
+      showEmailMessage(error.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // SELECT DOCUMENT
+  const handleDocumentSelection = (event) => {
+    const file = event.target.files?.[0];
 
     if (!file) return;
 
-    if (
-      !file.type.startsWith("image/") ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      setError("Choose an image smaller than 5 MB.");
+    event.target.value = "";
+
+    const allowed = [
+      "application/pdf",
+      "image/jpeg",
+      "image/png"
+    ];
+
+    if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setIdDocument(null);
+      showDocumentMessage(
+        "Choose a PDF, JPG or PNG file smaller than 5 MB.",
+        "error"
+      );
       return;
     }
 
-    setError("");
-    setMessage("");
+    if (!idType) {
+      showDocumentMessage("Please select your document type first.", "error");
+      return;
+    }
 
-    const imageUrl = URL.createObjectURL(file);
+    if (!emailVerified) {
+      showDocumentMessage("Please verify your email before uploading.", "error");
+      return;
+    }
 
-    setSelectedImage(imageUrl);
+    setDocumentMessage("");
+
+    // PDF bypasses crop editor.
+    if (file.type === "application/pdf") {
+      setIdDocument(file);
+      setShowSubmitConfirmation(true);
+      return;
+    }
+
+    // JPG and PNG open crop editor.
+    setOriginalImageName(file.name);
+    setIdDocument(null);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
-    setCroppedAreaPixels(null);
+    setCropImageUrl(URL.createObjectURL(file));
   };
 
-  // Save crop coordinates.
-  const onCropComplete = useCallback((_, croppedPixels) => {
+  const onCropComplete = (_, croppedPixels) => {
     setCroppedAreaPixels(croppedPixels);
-  }, []);
-
-  // Save cropped profile picture locally before uploading.
-  const saveCroppedImage = async () => {
-    try {
-      if (!selectedImage || !croppedAreaPixels) {
-        setError("Please select and crop an image.");
-        return;
-      }
-
-      const croppedBlob = await getCroppedImg(
-        selectedImage,
-        croppedAreaPixels
-      );
-
-      const croppedFile = new File(
-        [croppedBlob],
-        "citymart-profile.jpg",
-        { type: "image/jpeg" }
-      );
-
-      const previewUrl = URL.createObjectURL(croppedBlob);
-
-      setProfileImage(croppedFile);
-      setProfileImagePreview(previewUrl);
-
-      setSelectedImage(null);
-      setCroppedAreaPixels(null);
-
-      setMessage("Profile picture cropped successfully.");
-      setError("");
-    } catch {
-      setError(
-        "Unable to crop this image. Please try another image."
-      );
-    }
   };
 
-  // Cancel crop operation.
-  const cancelCrop = () => {
-    setSelectedImage(null);
-    setCroppedAreaPixels(null);
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-  };
-
-  // Upload the cropped profile picture.
-  const handleProfileImage = async () => {
-    if (!profileImage) {
-      return null;
-    }
-
-    const body = new FormData();
-    body.append("file", profileImage);
-
-    const response = await fetch(
-      `${API_URL}/shop-owner/profile/image`,
-      {
-        method: "POST",
-        headers,
-        body
-      }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Profile picture upload failed."
-      );
-    }
-
-    setProfile((previous) => ({
-      ...previous,
-      ...data
-    }));
-
-    setProfileImage(null);
-    setProfileImagePreview("");
-
-    return data;
-  };
-
-  // Request email or phone OTP.
-  const requestOtp = async (type) => {
-    setError("");
-    setMessage("");
-
-    if (type === "email") {
-      setEmailOtpMessage("");
-      setEmailOtpMessageType("");
-    } else {
-      setPhoneOtpMessage("");
-      setPhoneOtpMessageType("");
-    }
-
-    setOtpLoading(type);
-
-    try {
-      const response = await fetch(
-        `${API_URL}/shop-owner/profile/${type}/send-otp`,
-        {
-          method: "POST",
-          headers
-        }
-      );
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || `Unable to send ${type} OTP.`
-        );
-      }
-
-      if (type === "email") {
-        setEmailOtpSent(true);
-        setEmailOtpMessage(
-          data.message || "Email OTP sent successfully."
-        );
-        setEmailOtpMessageType("success");
-      } else {
-        setPhoneOtpSent(true);
-        setPhoneOtpMessage(
-          data.message || "Phone OTP sent successfully."
-        );
-        setPhoneOtpMessageType("success");
-      }
-    } catch (err) {
-      if (type === "email") {
-        setEmailOtpMessage(err.message);
-        setEmailOtpMessageType("error");
-      } else {
-        setPhoneOtpMessage(err.message);
-        setPhoneOtpMessageType("error");
-      }
-    } finally {
-      setOtpLoading("");
-    }
-  };
-
-  // Verify email or phone OTP.
-  const verifyOtp = async (type) => {
-    const otp = type === "email" ? emailOtp : phoneOtp;
-
-    if (!otp.trim()) {
-      const otpError = "Please enter the OTP.";
-
-      if (type === "email") {
-        setEmailOtpMessage(otpError);
-        setEmailOtpMessageType("error");
-      } else {
-        setPhoneOtpMessage(otpError);
-        setPhoneOtpMessageType("error");
-      }
-
+  // DONE IN CROP EDITOR
+  const finishCropping = async () => {
+    if (!cropImageUrl || !croppedAreaPixels) {
+      showDocumentMessage("Please wait for the image to load.", "error");
       return;
     }
 
-    setError("");
-    setMessage("");
-
-    if (type === "email") {
-      setEmailOtpMessage("");
-    } else {
-      setPhoneOtpMessage("");
-    }
-
-    setOtpLoading(type);
+    setBusy(true);
 
     try {
-      const response = await fetch(
-        `${API_URL}/shop-owner/profile/${type}/verify-otp`,
-        {
-          method: "POST",
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            otp: otp.trim()
-          })
-        }
+      const croppedFile = await getCroppedFile(
+        cropImageUrl,
+        croppedAreaPixels,
+        originalImageName
       );
 
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "OTP verification failed."
-        );
-      }
-
-      setProfile((previous) => ({
-        ...previous,
-        emailVerified:
-          type === "email" ? true : previous.emailVerified,
-        phoneVerified:
-          type === "phone" ? true : previous.phoneVerified
-      }));
-
-      if (type === "email") {
-        setEmailOtp("");
-        setEmailOtpMessage(
-          data.message || "Email verified successfully."
-        );
-        setEmailOtpMessageType("success");
-      } else {
-        setPhoneOtp("");
-        setPhoneOtpMessage(
-          data.message || "Phone verified successfully."
-        );
-        setPhoneOtpMessageType("success");
-      }
-    } catch (err) {
-      if (type === "email") {
-        setEmailOtpMessage(err.message);
-        setEmailOtpMessageType("error");
-      } else {
-        setPhoneOtpMessage(err.message);
-        setPhoneOtpMessageType("error");
-      }
+      setIdDocument(croppedFile);
+      setCropImageUrl(null);
+      setShowSubmitConfirmation(true);
+    } catch (error) {
+      showDocumentMessage(error.message, "error");
     } finally {
-      setOtpLoading("");
+      setBusy(false);
     }
   };
 
-  // Save profile details.
-  const handleSaveProfile = async (event) => {
-    event.preventDefault();
-
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await fetch(
-        `${API_URL}/shop-owner/profile`,
-        {
-          method: "PUT",
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            address: profile.address,
-            city: profile.city,
-            state: profile.state,
-            postalCode: profile.postalCode,
-            country: profile.country,
-            idType: profile.idType
-          })
-        }
+  // UPLOAD AFTER CONFIRMATION
+  const uploadIdentityDocument = async () => {
+    if (!idType || !idDocument) {
+      showDocumentMessage(
+        "Please select your document type and document.",
+        "error"
       );
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to save profile."
-        );
-      }
-
-      setProfile((previous) => ({
-        ...previous,
-        ...data
-      }));
-
-      if (profileImage) {
-        await handleProfileImage();
-      }
-
-      setMessage("Profile details saved successfully.");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Upload identity document.
-  const handleIdentityDocumentUpload = async () => {
-    if (!identityDocument) {
-      setError("Please select your identity document.");
-      return false;
+      setShowSubmitConfirmation(false);
+      return;
     }
 
-    if (!profile.idType) {
-      setError("Please select your identity document type.");
-      return false;
+    if (!emailVerified) {
+      showDocumentMessage("Please verify your email first.", "error");
+      setShowSubmitConfirmation(false);
+      return;
     }
 
-    setError("");
-    setMessage("");
-    setSubmitting(true);
+    const formData = new FormData();
+    formData.append("document", idDocument);
+    formData.append("idType", idType);
+
+    setBusy(true);
+    setShowSubmitConfirmation(false);
 
     try {
-      const documentBody = new FormData();
-
-      documentBody.append("document", identityDocument);
-      documentBody.append("idType", profile.idType);
-
       const response = await fetch(
         `${API_URL}/shop-owner/profile/identity-document`,
         {
           method: "POST",
-          headers,
-          body: documentBody
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
         }
       );
 
-      const data = await response.json().catch(() => ({}));
+      await readResponse(response);
 
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Identity document upload failed."
-        );
-      }
+      setIdDocument(null);
+      setShowUploadForm(false);
 
-      setProfile((previous) => ({
-        ...previous,
-        ...data,
-        identityDocumentUploaded: true
-      }));
+      await loadProfile();
 
-      setIdentityDocument(null);
-      setMessage("Identity document uploaded successfully.");
-
-      return true;
-    } catch (err) {
-      setError(err.message);
-      return false;
+      showDocumentMessage(
+        "Document uploaded successfully. Awaiting admin approval.",
+        "success"
+      );
+    } catch (error) {
+      showDocumentMessage(error.message, "error");
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  // Submit profile for admin approval.
-  const handleSubmitForApproval = async () => {
-    setError("");
-    setMessage("");
-
-    if (!profile.emailVerified || !profile.phoneVerified) {
-      setError(
-        "Please verify both your email and phone number."
-      );
-      return;
-    }
-
-    if (
-      !profile.address?.trim() ||
-      !profile.city?.trim() ||
-      !profile.state?.trim() ||
-      !profile.postalCode?.trim() ||
-      !profile.country?.trim() ||
-      !profile.idType
-    ) {
-      setError("Please complete all required profile details.");
-      return;
-    }
-
-    setSubmitting(true);
+  // REVIEW PRIVATE DOCUMENT
+  const reviewDocument = async () => {
+    setBusy(true);
+    setDocumentMessage("");
 
     try {
-      // Step 1: Save profile details.
-      const saveResponse = await fetch(
-        `${API_URL}/shop-owner/profile`,
-        {
-          method: "PUT",
-          headers: {
-            ...headers,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            address: profile.address,
-            city: profile.city,
-            state: profile.state,
-            postalCode: profile.postalCode,
-            country: profile.country,
-            idType: profile.idType
-          })
-        }
-      );
-
-      const savedData = await saveResponse.json().catch(() => ({}));
-
-      if (!saveResponse.ok) {
-        throw new Error(
-          savedData.message || "Unable to save profile details."
-        );
-      }
-
-      setProfile((previous) => ({
-        ...previous,
-        ...savedData
-      }));
-
-      // Step 2: Upload selected cropped profile picture.
-      if (profileImage) {
-        await handleProfileImage();
-      }
-
-      // Step 3: Upload identity document if new or missing.
-      if (!profile.identityDocumentUploaded || identityDocument) {
-        if (!identityDocument) {
-          throw new Error(
-            "Please upload your identity document."
-          );
-        }
-
-        const documentBody = new FormData();
-
-        documentBody.append("document", identityDocument);
-        documentBody.append("idType", profile.idType);
-
-        const uploadResponse = await fetch(
-          `${API_URL}/shop-owner/profile/identity-document`,
-          {
-            method: "POST",
-            headers,
-            body: documentBody
-          }
-        );
-
-        const uploadData = await uploadResponse.json().catch(() => ({}));
-
-        if (!uploadResponse.ok) {
-          throw new Error(
-            uploadData.message || "Identity document upload failed."
-          );
-        }
-
-        setProfile((previous) => ({
-          ...previous,
-          ...uploadData,
-          identityDocumentUploaded: true
-        }));
-
-        setIdentityDocument(null);
-      }
-
-      // Step 4: Submit for admin review.
       const response = await fetch(
-        `${API_URL}/shop-owner/profile/submit-for-approval`,
+        `${API_URL}/shop-owner/profile/identity-document`,
         {
-          method: "POST",
-          headers
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
       );
-
-      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
         throw new Error(
-          data.message || "Unable to submit profile for approval."
+          data.message || data.error || "Unable to review document."
         );
       }
 
-      setProfile((previous) => ({
-        ...previous,
-        ...data,
-        verificationStatus: "PENDING",
-        rejectionReason: ""
-      }));
+      const blob = await response.blob();
+      const fileUrl = URL.createObjectURL(blob);
+      const newWindow = window.open(fileUrl, "_blank");
 
-      setIdentityDocument(null);
+      if (!newWindow) {
+        URL.revokeObjectURL(fileUrl);
+        throw new Error("Please allow pop-ups to review your document.");
+      }
 
-      setMessage(
-        "Your profile has been submitted for admin approval."
-      );
-    } catch (err) {
-      setError(err.message);
+      showDocumentMessage("Your submitted document has been opened.", "success");
+
+      newWindow.addEventListener("beforeunload", () => {
+        URL.revokeObjectURL(fileUrl);
+      });
+    } catch (error) {
+      showDocumentMessage(error.message, "error");
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="owner-verification-loading">
-        <LoaderCircle
-          className="verification-spinner"
-          size={32}
-        />
-        <p>Loading your verification profile...</p>
-      </div>
-    );
-  }
-
-  const statusLabel = {
-    INCOMPLETE: "Incomplete",
-    PENDING: "Under Review",
-    APPROVED: "Approved",
+  // STATUS
+  const statusLabels = {
+    INCOMPLETE: "Not Submitted",
+    PENDING: "Pending Review",
+    APPROVED: "Verified",
     REJECTED: "Rejected"
-  }[profile.verificationStatus] || "Incomplete";
+  };
+
+  const statusLabel =
+    statusLabels[verificationStatus] || verificationStatus;
+
+  const isApproved = verificationStatus === "APPROVED";
+  const isPending = verificationStatus === "PENDING";
+  const isRejected = verificationStatus === "REJECTED";
+
+  const canUpload =
+    !isPending &&
+    !isApproved &&
+    (!isRejected || showUploadForm);
+
+  const documentChecklistComplete = documentSubmitted;
 
   return (
     <div className="owner-verification-page">
       <div className="owner-verification-container">
 
-        <Link
-          to="/shop-owner/dashboard"
-          className="verification-back-link"
-        >
+        <Link to="/shop-owner/dashboard" className="profile-back-link">
           <ArrowLeft size={18} />
           Back to Dashboard
         </Link>
 
-        <div className="verification-heading">
-          <div>
-            <span>SHOP OWNER ACCOUNT</span>
-            <h1>Profile Verification</h1>
-            <p>
-              Verify your contact details and submit your profile
-              for City Mart approval.
-            </p>
-          </div>
-
+        <header className="owner-verification-heading">
           <div className="verification-heading-icon">
-            <ShieldCheck size={30} />
-          </div>
-        </div>
-
-        {/* Verification status */}
-        <div
-          className={`verification-status-card status-${profile.verificationStatus.toLowerCase()}`}
-        >
-          <div className="verification-status-icon">
-            {isApproved ? (
-              <CheckCircle size={25} />
-            ) : isPending ? (
-              <Clock size={25} />
-            ) : (
-              <AlertCircle size={25} />
-            )}
+            <ShieldCheck size={28} />
           </div>
 
           <div>
-            <strong>Profile Status: {statusLabel}</strong>
-
+            <p className="profile-eyebrow">CITY MART ACCOUNT SECURITY</p>
+            <h1>Owner Verification</h1>
             <p>
-              {isApproved
-                ? "Your shop owner profile has been approved."
-                : isPending
-                ? "Your profile is waiting for admin review."
-                : isRejected
-                ? profile.rejectionReason ||
-                  "Please correct your profile and resubmit."
-                : "Complete the steps below to get your profile approved."}
+              Verify your contact details and submit your identity document.
             </p>
           </div>
-        </div>
+        </header>
 
-        {/* General messages */}
-        {error && (
-          <div className="verification-alert verification-error">
-            <AlertCircle size={18} />
-            {error}
-          </div>
+        {pageMessage && (
+          <div className="profile-message error">{pageMessage}</div>
         )}
 
-        {message && (
-          <div className="verification-alert verification-success">
-            <CheckCircle size={18} />
-            {message}
+        {loading ? (
+          <div className="profile-message info">
+            Loading verification details...
           </div>
-        )}
-
-        <form onSubmit={handleSaveProfile}>
-
-          {/* Account Information */}
-          <section className="verification-section">
-            <div className="verification-section-heading">
-              <UserRound size={21} />
-
+        ) : (
+          <>
+            <section className="verification-status-card">
               <div>
-                <h2>Account Information</h2>
-                <p>These details come from your registration.</p>
+                <span className="verification-card-label">
+                  Identity review status
+                </span>
+                <h2>{statusLabel}</h2>
               </div>
-            </div>
 
-            <div className="verification-profile-header">
-              <div className="verification-avatar">
-                {profileImagePreview || profile.profileImageUrl ? (
-                  <img
-                    src={
-                      profileImagePreview ||
-                      profile.profileImageUrl
-                    }
-                    alt="Profile"
-                  />
+              <span
+                className={`verification-status-icon ${
+                  isApproved ? "success" : ""
+                }`}
+              >
+                {isApproved ? (
+                  <CheckCircle size={28} />
                 ) : (
-                  <UserRound size={38} />
+                  <Clock size={28} />
                 )}
+              </span>
+            </section>
+
+            {/* EMAIL */}
+            <section className="verification-section">
+              <div className="verification-section-heading">
+                <Mail size={21} />
+                <div>
+                  <h2>Email Verification</h2>
+                  <p>
+                    Verify the email address registered to your account.
+                  </p>
+                </div>
               </div>
 
-              <div className="verification-avatar-actions">
-                <strong>Profile Picture</strong>
-                <p>Upload a clear picture of yourself.</p>
+              <div className="verification-contact">
+                <input value={email} readOnly />
+                <span className={emailVerified ? "verified-label" : "unverified-label"}>
+                  {emailVerified ? "Verified" : "Not verified"}
+                </span>
+              </div>
 
-                {isEditable && (
-                  <label className="verification-upload-button">
-                    <Camera size={16} />
-                    Choose Picture
+              {!emailVerified && (
+                <>
+                  <button
+                    type="button"
+                    className="verification-action-btn"
+                    onClick={sendEmailOtp}
+                    disabled={busy || !email}
+                  >
+                    {busy ? "Please wait..." : "Send Email OTP"}
+                  </button>
+
+                  {emailOtpSent && (
+                    <div className="verification-otp-row">
+                      <input
+                        value={emailOtp}
+                        onChange={(event) =>
+                          setEmailOtp(
+                            event.target.value.replace(/\D/g, "").slice(0, 6)
+                          )
+                        }
+                        placeholder="Enter 6-digit email OTP"
+                        inputMode="numeric"
+                      />
+                      <button
+                        type="button"
+                        onClick={verifyEmailOtp}
+                        disabled={busy}
+                      >
+                        Verify Email
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {emailMessage && (
+                <div className={`profile-message ${emailMessageType}`}>
+                  {emailMessage}
+                </div>
+              )}
+            </section>
+
+            {/* PHONE */}
+            <section className="verification-section">
+              <div className="verification-section-heading">
+                <Phone size={21} />
+                <div>
+                  <h2>Phone Verification</h2>
+                  <p>
+                    Your registered mobile number is automatically verified
+                    during development.
+                  </p>
+                </div>
+              </div>
+
+              <div className="verification-contact">
+                <input value={phoneNumber} readOnly />
+                <span className="verified-label">
+                  <CheckCircle size={15} />
+                  Verified
+                </span>
+              </div>
+            </section>
+
+            {/* ID DOCUMENT */}
+            <section className="verification-section">
+              <div className="verification-section-heading">
+                <FileCheck size={21} />
+                <div>
+                  <h2>Government Identity Document</h2>
+                  <p>
+                    Upload a government-issued document for identity review.
+                  </p>
+                </div>
+              </div>
+
+              {documentSubmitted && (
+                <div className="document-submitted-status">
+                  <CheckCircle size={19} />
+                  Identity document submitted successfully.
+                </div>
+              )}
+
+              {isPending && (
+                <div className="verification-pending-note">
+                  <Clock size={19} />
+                  Your document is awaiting admin approval. You can review
+                  your submitted document below.
+                </div>
+              )}
+
+              {isApproved && (
+                <div className="verification-approved-note">
+                  <CheckCircle size={19} />
+                  Your identity has been approved. You can review your
+                  submitted document below.
+                </div>
+              )}
+
+              {isRejected && (
+                <div className="verification-rejected-note">
+                  <AlertCircle size={19} />
+                  Your identity verification was rejected. Please review
+                  the issue and upload a corrected document.
+                </div>
+              )}
+
+              {canUpload && (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+
+                    if (!idDocument) {
+                      showDocumentMessage(
+                        "Please choose your identity document.",
+                        "error"
+                      );
+                      return;
+                    }
+
+                    setShowSubmitConfirmation(true);
+                  }}
+                >
+                  <label
+                    className="verification-field-label"
+                    htmlFor="id-type"
+                  >
+                    Document type
+                  </label>
+
+                  <select
+                    id="id-type"
+                    value={idType}
+                    onChange={(event) => setIdType(event.target.value)}
+                    required
+                  >
+                    <option value="">Select document type</option>
+                    <option value="AADHAAR">Aadhaar Card</option>
+                    <option value="VOTER_ID">Voter ID</option>
+                    <option value="DRIVING_LICENSE">Driving Licence</option>
+                    <option value="PASSPORT">Passport</option>
+                  </select>
+
+                  <label className="verification-upload-area">
+                    <Upload size={27} />
+                    <strong>
+                      {idDocument
+                        ? idDocument.name
+                        : "Choose identity document"}
+                    </strong>
+                    <span>PDF, JPG or PNG · Maximum 5 MB</span>
 
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleProfileImageSelect}
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      hidden
+                      onChange={handleDocumentSelection}
                     />
                   </label>
-                )}
 
-                {profileImage && (
-                  <small>
-                    {profileImage.name} selected — cropped and ready to upload
-                  </small>
-                )}
+                  <p className="verification-security-note">
+                    <ShieldCheck size={17} />
+                    Your identity document is stored privately and is
+                    accessible only through authorized access.
+                  </p>
+
+                  <button
+                    type="submit"
+                    className="verification-submit-btn"
+                    disabled={busy || !idDocument}
+                  >
+                    Submit for Approval
+                  </button>
+                </form>
+              )}
+
+              {documentSubmitted && (
+                <div className="document-action-buttons">
+                  <button
+                    type="button"
+                    className="verification-action-btn"
+                    onClick={reviewDocument}
+                    disabled={busy}
+                  >
+                    <Eye size={17} />
+                    Review Document
+                  </button>
+
+                  {isRejected && !showUploadForm && (
+                    <button
+                      type="button"
+                      className="verification-action-btn"
+                      onClick={() => {
+                        setShowUploadForm(true);
+                        setIdDocument(null);
+                        showDocumentMessage("", "info");
+                      }}
+                    >
+                      <RefreshCw size={17} />
+                      Upload Again
+                    </button>
+                  )}
+
+                  {isRejected && (
+                    <button
+                      type="button"
+                      className="verification-action-btn"
+                      onClick={() => setShowIssuePopup(true)}
+                    >
+                      <AlertCircle size={17} />
+                      Issue
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {documentMessage && (
+                <div className={`profile-message ${documentMessageType}`}>
+                  {documentMessage}
+                </div>
+              )}
+            </section>
+
+            {/* CHECKLIST */}
+            <section className="verification-checklist">
+              <h2>Verification Checklist</h2>
+
+              <div className={emailVerified ? "checklist-completed" : "checklist-pending"}>
+                <span>Email verification</span>
+                {emailVerified ? <CheckCircle /> : <Clock />}
               </div>
-            </div>
 
-            <div className="verification-fields-grid">
-              <div className="verification-field">
-                <label>Full Name</label>
-                <input value={profile.name} disabled />
+              <div className="checklist-completed">
+                <span>Phone verification</span>
+                <CheckCircle />
               </div>
 
-              <div className="verification-field">
-                <label>Email Address</label>
-                <input value={profile.email} disabled />
+              <div className={documentChecklistComplete ? "checklist-completed" : "checklist-pending"}>
+                <span>Identity document submitted</span>
+                {documentChecklistComplete ? <CheckCircle /> : <Clock />}
               </div>
 
-              <div className="verification-field">
-                <label>Phone Number</label>
-                <input value={profile.phoneNumber} disabled />
+              <div className={isApproved ? "checklist-completed" : "checklist-pending"}>
+                <span>Owner verification approval</span>
+                {isApproved ? <CheckCircle /> : <Clock />}
               </div>
-            </div>
-          </section>
+            </section>
+          </>
+        )}
+      </div>
 
-          {/* Email Verification */}
-          <section className="verification-section">
-            <div className="verification-section-heading">
-              <Mail size={21} />
-
+      {/* IMAGE CROP MODAL */}
+      {cropImageUrl && (
+        <div className="crop-modal-overlay">
+          <div className="crop-modal">
+            <div className="crop-modal-header">
               <div>
-                <h2>Email Verification</h2>
-                <p>Verify your registered email address.</p>
-              </div>
-            </div>
-
-            <div className="verification-contact-row">
-              <div className="verification-contact-value">
-                <Mail size={18} />
-                {profile.email || "Email not available"}
+                <h2>Crop Identity Document</h2>
+                <p>Adjust the image so the document is clearly visible.</p>
               </div>
 
-              {profile.emailVerified ? (
-                <span className="verification-verified">
-                  <CheckCircle size={16} />
-                  Verified
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="verification-secondary-button"
-                  onClick={() => requestOtp("email")}
-                  disabled={
-                    !!otpLoading ||
-                    !profile.email ||
-                    !isEditable
-                  }
-                >
-                  <Send size={16} />
-                  {otpLoading === "email" ? "Sending..." : "Send OTP"}
-                </button>
-              )}
-            </div>
-
-            {!profile.emailVerified && emailOtpSent && (
-              <div className="verification-otp-row">
-                <input
-                  value={emailOtp}
-                  onChange={(event) =>
-                    setEmailOtp(event.target.value)
-                  }
-                  placeholder="Enter email OTP"
-                  inputMode="numeric"
-                  maxLength={6}
-                  disabled={!isEditable}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => verifyOtp("email")}
-                  disabled={!!otpLoading || !isEditable}
-                >
-                  {otpLoading === "email"
-                    ? "Verifying..."
-                    : "Verify Email"}
-                </button>
-              </div>
-            )}
-
-            {emailOtpMessage && (
-              <div
-                className={`verification-otp-message ${
-                  emailOtpMessageType === "error"
-                    ? "verification-otp-error"
-                    : "verification-otp-success"
-                }`}
-              >
-                {emailOtpMessageType === "error" ? (
-                  <AlertCircle size={16} />
-                ) : (
-                  <CheckCircle size={16} />
-                )}
-                {emailOtpMessage}
-              </div>
-            )}
-          </section>
-
-          {/* Phone Verification */}
-          <section className="verification-section">
-            <div className="verification-section-heading">
-              <Phone size={21} />
-
-              <div>
-                <h2>Phone Verification</h2>
-                <p>Verify your registered mobile number.</p>
-              </div>
-            </div>
-
-            <div className="verification-contact-row">
-              <div className="verification-contact-value">
-                <Phone size={18} />
-                {profile.phoneNumber || "Phone number not available"}
-              </div>
-
-              {profile.phoneVerified ? (
-                <span className="verification-verified">
-                  <CheckCircle size={16} />
-                  Verified
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="verification-secondary-button"
-                  onClick={() => requestOtp("phone")}
-                  disabled={
-                    !!otpLoading ||
-                    !profile.phoneNumber ||
-                    !isEditable
-                  }
-                >
-                  <Send size={16} />
-                  {otpLoading === "phone" ? "Sending..." : "Send OTP"}
-                </button>
-              )}
-            </div>
-
-            {!profile.phoneVerified && phoneOtpSent && (
-              <div className="verification-otp-row">
-                <input
-                  value={phoneOtp}
-                  onChange={(event) =>
-                    setPhoneOtp(event.target.value)
-                  }
-                  placeholder="Enter phone OTP"
-                  inputMode="numeric"
-                  maxLength={6}
-                  disabled={!isEditable}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => verifyOtp("phone")}
-                  disabled={!!otpLoading || !isEditable}
-                >
-                  {otpLoading === "phone"
-                    ? "Verifying..."
-                    : "Verify Phone"}
-                </button>
-              </div>
-            )}
-
-            {phoneOtpMessage && (
-              <div
-                className={`verification-otp-message ${
-                  phoneOtpMessageType === "error"
-                    ? "verification-otp-error"
-                    : "verification-otp-success"
-                }`}
-              >
-                {phoneOtpMessageType === "error" ? (
-                  <AlertCircle size={16} />
-                ) : (
-                  <CheckCircle size={16} />
-                )}
-                {phoneOtpMessage}
-              </div>
-            )}
-          </section>
-
-          {/* Address */}
-          <section className="verification-section">
-            <div className="verification-section-heading">
-              <MapPin size={21} />
-
-              <div>
-                <h2>Personal Address</h2>
-                <p>Provide your current residential address.</p>
-              </div>
-            </div>
-
-            <div className="verification-fields-grid">
-              <div className="verification-field verification-full-width">
-                <label>Full Address *</label>
-
-                <textarea
-                  name="address"
-                  value={profile.address}
-                  onChange={handleChange}
-                  placeholder="House number, street, area"
-                  rows={3}
-                  required
-                  disabled={!isEditable}
-                />
-              </div>
-
-              <div className="verification-field">
-                <label>City *</label>
-
-                <input
-                  name="city"
-                  value={profile.city}
-                  onChange={handleChange}
-                  placeholder="Enter city"
-                  required
-                  disabled={!isEditable}
-                />
-              </div>
-
-              <div className="verification-field">
-                <label>State *</label>
-
-                <input
-                  name="state"
-                  value={profile.state}
-                  onChange={handleChange}
-                  placeholder="Enter state"
-                  required
-                  disabled={!isEditable}
-                />
-              </div>
-
-              <div className="verification-field">
-                <label>PIN Code *</label>
-
-                <input
-                  name="postalCode"
-                  value={profile.postalCode}
-                  onChange={handleChange}
-                  placeholder="Enter PIN code"
-                  required
-                  disabled={!isEditable}
-                />
-              </div>
-
-              <div className="verification-field">
-                <label>Country *</label>
-
-                <input
-                  name="country"
-                  value={profile.country}
-                  onChange={handleChange}
-                  required
-                  disabled={!isEditable}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Identity Verification */}
-          <section className="verification-section">
-            <div className="verification-section-heading">
-              <FileText size={21} />
-
-              <div>
-                <h2>Identity Verification</h2>
-                <p>Choose an identity document for admin review.</p>
-              </div>
-            </div>
-
-            <div className="verification-field">
-              <label>Identity Document Type *</label>
-
-              <select
-                name="idType"
-                value={profile.idType}
-                onChange={handleChange}
-                required
-                disabled={!isEditable}
-              >
-                <option value="">Select document type</option>
-                <option value="AADHAAR">Aadhaar Card</option>
-                <option value="PAN">PAN Card</option>
-                <option value="VOTER_ID">Voter ID</option>
-                <option value="PASSPORT">Passport</option>
-                <option value="DRIVING_LICENSE">
-                  Driving Licence
-                </option>
-              </select>
-            </div>
-
-            <div className="verification-document-upload">
-              <FileText size={25} />
-
-              <strong>Upload Identity Document</strong>
-
-              <p>
-                Choose a clear image or PDF of your document.
-                Maximum size: 10 MB.
-              </p>
-
-              {isEditable && (
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onChange={(event) =>
-                    setIdentityDocument(
-                      event.target.files?.[0] || null
-                    )
-                  }
-                />
-              )}
-
-              {identityDocument && (
-                <small>{identityDocument.name} selected</small>
-              )}
-
-              {profile.identityDocumentUploaded && !identityDocument && (
-                <small className="verification-verified">
-                  <CheckCircle size={15} />
-                  Document uploaded successfully
-                </small>
-              )}
-
-              {isEditable && (
-                <button
-                  type="button"
-                  className="verification-secondary-button"
-                  onClick={handleIdentityDocumentUpload}
-                  disabled={submitting || !identityDocument}
-                >
-                  {submitting ? "Uploading..." : "Upload Document"}
-                </button>
-              )}
-            </div>
-          </section>
-
-          {/* Actions */}
-          {isEditable && (
-            <div className="verification-bottom-actions">
               <button
-                type="submit"
-                className="verification-save-button"
-                disabled={saving || submitting}
+                type="button"
+                className="crop-close-btn"
+                onClick={() => setCropImageUrl(null)}
               >
-                <Save size={17} />
-                {saving ? "Saving..." : "Save Profile"}
+                ×
+              </button>
+            </div>
+
+            <div className="crop-container">
+              <Cropper
+                image={cropImageUrl}
+                crop={crop}
+                zoom={zoom}
+                aspect={1.586}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+                showGrid
+              />
+            </div>
+
+            <div className="crop-zoom-control">
+              <label>Zoom</label>
+              <input
+                type="range"
+                min={1}
+                max={3}
+                step={0.1}
+                value={zoom}
+                onChange={(event) => setZoom(Number(event.target.value))}
+              />
+            </div>
+
+            <div className="crop-modal-actions">
+              <button
+                type="button"
+                className="crop-cancel-btn"
+                onClick={() => setCropImageUrl(null)}
+                disabled={busy}
+              >
+                Cancel
               </button>
 
               <button
                 type="button"
-                className="verification-submit-button"
-                onClick={handleSubmitForApproval}
-                disabled={saving || submitting}
+                className="crop-save-btn"
+                onClick={finishCropping}
+                disabled={busy}
               >
-                {submitting ? (
-                  <>
-                    <LoaderCircle
-                      className="verification-spinner"
-                      size={18}
-                    />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck size={18} />
-                    Submit for Admin Approval
-                  </>
-                )}
+                {busy ? "Processing..." : "Done"}
               </button>
             </div>
-          )}
+          </div>
+        </div>
+      )}
 
-          {isPending && (
-            <div className="verification-pending-note">
-              <Clock size={20} />
-              Your profile is currently under admin review.
-              Editing and resubmission are unavailable until
-              the review is complete.
+      {/* SUBMISSION CONFIRMATION */}
+      {showSubmitConfirmation && (
+        <div className="crop-modal-overlay">
+          <div className="crop-modal verification-confirm-modal">
+            <div className="crop-modal-header">
+              <div>
+                <h2>Submit Identity Document?</h2>
+                <p>
+                  Are you sure you want to submit this document for admin
+                  approval?
+                </p>
+              </div>
             </div>
-          )}
 
-          {isApproved && (
-            <div className="verification-approved-note">
-              <CheckCircle size={20} />
-              Your profile is approved. You can continue to your
-              shop-owner dashboard.
+            <div className="verification-confirm-file">
+              <FileCheck size={22} />
+              <span>{idDocument?.name}</span>
             </div>
-          )}
 
-        </form>
+            <p className="verification-confirm-warning">
+              After submission, you cannot replace the document while
+              your application is pending review.
+            </p>
 
-        {/* Profile picture crop modal */}
-        {selectedImage && (
-          <div className="crop-modal-overlay">
-            <div className="crop-modal">
+            <div className="crop-modal-actions">
+              <button
+                type="button"
+                className="crop-cancel-btn"
+                onClick={() => setShowSubmitConfirmation(false)}
+                disabled={busy}
+              >
+                Cancel
+              </button>
 
-              <div className="crop-modal-header">
-                <div>
-                  <h2>Crop Profile Picture</h2>
-                  <p>Adjust your photo before saving.</p>
-                </div>
-
-                <button
-                  type="button"
-                  className="crop-close-btn"
-                  onClick={cancelCrop}
-                  aria-label="Close crop window"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="crop-container">
-                <Cropper
-                  image={selectedImage}
-                  crop={crop}
-                  zoom={zoom}
-                  aspect={1}
-                  cropShape="round"
-                  showGrid={false}
-                  onCropChange={setCrop}
-                  onZoomChange={setZoom}
-                  onCropComplete={onCropComplete}
-                />
-              </div>
-
-              <div className="crop-zoom-control">
-                <label htmlFor="verification-crop-zoom">
-                  Zoom
-                </label>
-
-                <input
-                  id="verification-crop-zoom"
-                  type="range"
-                  min={1}
-                  max={3}
-                  step={0.1}
-                  value={zoom}
-                  onChange={(event) =>
-                    setZoom(Number(event.target.value))
-                  }
-                />
-              </div>
-
-              <div className="crop-modal-actions">
-                <button
-                  type="button"
-                  className="crop-cancel-btn"
-                  onClick={cancelCrop}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  className="crop-save-btn"
-                  onClick={saveCroppedImage}
-                >
-                  Save Photo
-                </button>
-              </div>
-
+              <button
+                type="button"
+                className="crop-save-btn"
+                onClick={uploadIdentityDocument}
+                disabled={busy}
+              >
+                {busy ? "Submitting..." : "Confirm & Submit"}
+              </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-      </div>
+      {/* REJECTION ISSUE POPUP */}
+      {showIssuePopup && (
+        <div className="crop-modal-overlay">
+          <div className="crop-modal verification-confirm-modal">
+            <div className="crop-modal-header">
+              <div>
+                <h2>Verification Issue</h2>
+                <p>Reason provided by the administrator:</p>
+              </div>
+
+              <button
+                type="button"
+                className="crop-close-btn"
+                onClick={() => setShowIssuePopup(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="verification-rejection-reason">
+              <AlertCircle size={21} />
+              <p>
+                {rejectionReason ||
+                  "No rejection reason was provided. Please contact support."}
+              </p>
+            </div>
+
+            <div className="crop-modal-actions">
+              <button
+                type="button"
+                className="crop-save-btn"
+                onClick={() => setShowIssuePopup(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
