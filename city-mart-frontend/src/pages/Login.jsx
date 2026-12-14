@@ -67,7 +67,13 @@ function Login() {
 
       alert("Welcome to City Mart, " + data.name + "!");
 
-      navigate("/");
+      if (data.role === "ADMIN") {
+        navigate("/admin/dashboard");
+      } else if (data.role === "SHOP_OWNER") {
+        navigate("/shop-owner/dashboard");
+      } else {
+        navigate("/");
+      }
 
     } catch (err) {
       setError(

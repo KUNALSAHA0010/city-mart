@@ -1,3 +1,4 @@
+
 package com.citymart.dto;
 
 import com.citymart.entity.ShopOwnerVerificationStatus;
@@ -39,5 +40,4 @@ public record AdminShopOwnerVerificationResponse(
         LocalDateTime reviewedAt
 
 ) {
-
 }

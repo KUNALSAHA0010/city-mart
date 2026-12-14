@@ -1,4 +1,3 @@
-
 package com.citymart.repository;
 
 import com.citymart.entity.ShopOwnerProfile;
@@ -19,4 +18,6 @@ public interface ShopOwnerProfileRepository
     findAllByVerificationStatusOrderBySubmittedAtAsc(
             ShopOwnerVerificationStatus status
     );
+
+    List<ShopOwnerProfile> findAllByUser_IdIn(List<Long> userIds);
 }

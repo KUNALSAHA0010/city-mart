@@ -1,24 +1,39 @@
+
 package com.citymart.dto;
 
 import com.citymart.entity.ShopOwnerVerificationStatus;
+
 import java.time.LocalDateTime;
 
-public record AdminShopOwnerVerificationResponse(
-        Long userId,
+public record AdminShopOwnerResponse(
+
+        Long ownerId,
+
         String name,
+
         String email,
+
         String phoneNumber,
+
         String profileImageUrl,
+
         String address,
+
         String city,
+
         String state,
+
         String postalCode,
+
         String country,
-        String idType,
-        boolean identityDocumentUploaded,
+
+        boolean emailVerified,
+
+        boolean phoneVerified,
+
         ShopOwnerVerificationStatus verificationStatus,
-        String rejectionReason,
-        LocalDateTime submittedAt,
-        LocalDateTime reviewedAt
+
+        LocalDateTime registeredAt
+
 ) {
 }
