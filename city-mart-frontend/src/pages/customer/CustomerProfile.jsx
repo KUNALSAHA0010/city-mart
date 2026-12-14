@@ -1,6 +1,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  Copy,
+  Check,
+  UserRound
+} from "lucide-react";
 import Cropper from "react-easy-crop";
 import "./CustomerProfile.css";
 
@@ -8,6 +13,7 @@ const API_URL = "http://localhost:8080/api";
 
 const emptyProfile = {
   userId: "",
+  publicId: "",
   name: "",
   email: "",
   phoneNumber: "",
@@ -17,6 +23,15 @@ const emptyProfile = {
   state: "",
   postalCode: "",
   country: "India",
+};
+
+// Read logged-in user from localStorage
+const getStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("citymart_user") || "{}");
+  } catch {
+    return {};
+  }
 };
 
 // Create cropped image as JPEG
@@ -82,6 +97,7 @@ function CustomerProfile() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [copiedId, setCopiedId] = useState(false);
 
   // Image crop states
   const [cropOpen, setCropOpen] = useState(false);
@@ -121,7 +137,13 @@ function CustomerProfile() {
       }
 
       const data = await response.json();
-      const loadedProfile = { ...emptyProfile, ...data };
+      const storedUser = getStoredUser();
+
+      const loadedProfile = {
+        ...emptyProfile,
+        ...data,
+        publicId: data.publicId || storedUser.publicId || "",
+      };
 
       setProfile(loadedProfile);
       setOriginalProfile(loadedProfile);
@@ -136,6 +158,22 @@ function CustomerProfile() {
     fetchProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Copy customer public ID
+  const handleCopyPublicId = async () => {
+    if (!profile.publicId) return;
+
+    try {
+      await navigator.clipboard.writeText(profile.publicId);
+      setCopiedId(true);
+
+      setTimeout(() => {
+        setCopiedId(false);
+      }, 2000);
+    } catch (err) {
+      setError("Unable to copy customer ID.");
+    }
+  };
 
   // Update address fields
   const handleChange = (event) => {
@@ -177,7 +215,12 @@ function CustomerProfile() {
       }
 
       const data = await response.json();
-      const updatedProfile = { ...emptyProfile, ...data };
+
+      const updatedProfile = {
+        ...profile,
+        ...data,
+        publicId: data.publicId || profile.publicId,
+      };
 
       setProfile(updatedProfile);
       setOriginalProfile(updatedProfile);
@@ -281,7 +324,12 @@ function CustomerProfile() {
       }
 
       const data = await response.json();
-      const updatedProfile = { ...profile, ...data };
+
+      const updatedProfile = {
+        ...profile,
+        ...data,
+        publicId: data.publicId || profile.publicId,
+      };
 
       setProfile(updatedProfile);
       setOriginalProfile(updatedProfile);
@@ -501,6 +549,45 @@ function CustomerProfile() {
                   </div>
 
                 </div>
+
+                {/* CUSTOMER PUBLIC ID */}
+                <div className="customer-public-id-section">
+                  <label>Customer ID</label>
+
+                  <div className="customer-public-id-box">
+                    <div className="customer-public-id-value">
+                      <UserRound size={19} />
+                      <strong>
+                        {profile.publicId || "ID not available"}
+                      </strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyPublicId}
+                      disabled={!profile.publicId}
+                      title="Copy customer ID"
+                      className="customer-copy-id-button"
+                    >
+                      {copiedId ? (
+                        <>
+                          <Check size={17} />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={17} />
+                          Copy ID
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <small>
+                    Your unique City Mart customer identification number.
+                  </small>
+                </div>
+
               </section>
 
               {/* Address */}

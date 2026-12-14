@@ -28,6 +28,7 @@ public class AdminCustomerService {
         return customers.stream()
                 .map(customer -> new CustomerResponse(
                         customer.getId(),
+                        customer.getPublicId(),
                         customer.getName(),
                         customer.getEmail(),
                         customer.getPhoneNumber(),
@@ -46,6 +47,7 @@ public class AdminCustomerService {
 
         return new CustomerResponse(
                 customer.getId(),
+                customer.getPublicId(),
                 customer.getName(),
                 customer.getEmail(),
                 customer.getPhoneNumber(),

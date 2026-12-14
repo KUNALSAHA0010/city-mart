@@ -10,7 +10,9 @@ import {
   Phone,
   CalendarDays,
   UserRound,
-  AlertCircle
+  AlertCircle,
+  Copy,
+  Check
 } from "lucide-react";
 
 import "./AdminCustomers.css";
@@ -26,7 +28,9 @@ function AdminCustomers() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState("");
   const [detailsError, setDetailsError] = useState("");
+  const [copiedId, setCopiedId] = useState("");
 
+  // AUTHENTICATION HEADERS
   const getHeaders = () => {
     const token = localStorage.getItem("citymart_token");
 
@@ -36,15 +40,19 @@ function AdminCustomers() {
     };
   };
 
+  // FETCH CUSTOMERS
   const fetchCustomers = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/admin/customers`, {
-        method: "GET",
-        headers: getHeaders()
-      });
+      const response = await fetch(
+        `${API_URL}/admin/customers`,
+        {
+          method: "GET",
+          headers: getHeaders()
+        }
+      );
 
       if (!response.ok) {
         throw new Error(
@@ -55,8 +63,23 @@ function AdminCustomers() {
       }
 
       const data = await response.json();
+
+      // DEBUG: CHECK BACKEND RESPONSE
+      console.log("CUSTOMER API RESPONSE:", data);
+
+      if (Array.isArray(data)) {
+        data.forEach((customer) => {
+          console.log("Customer:", {
+            id: customer.id,
+            publicId: customer.publicId,
+            name: customer.name
+          });
+        });
+      }
+
       setCustomers(Array.isArray(data) ? data : []);
     } catch (err) {
+      console.error("Customer loading error:", err);
       setError(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
@@ -67,6 +90,7 @@ function AdminCustomers() {
     fetchCustomers();
   }, []);
 
+  // SEARCH CUSTOMERS
   const filteredCustomers = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
 
@@ -74,6 +98,7 @@ function AdminCustomers() {
 
     return customers.filter((customer) => {
       return (
+        (customer.publicId || "").toLowerCase().includes(searchValue) ||
         String(customer.id ?? "").includes(searchValue) ||
         (customer.name || "").toLowerCase().includes(searchValue) ||
         (customer.email || "").toLowerCase().includes(searchValue) ||
@@ -82,6 +107,7 @@ function AdminCustomers() {
     });
   }, [customers, search]);
 
+  // OPEN CUSTOMER DETAILS
   const openCustomerDetails = async (customerId) => {
     try {
       setDetailsLoading(true);
@@ -101,20 +127,44 @@ function AdminCustomers() {
       }
 
       const data = await response.json();
+
+      // DEBUG: CHECK CUSTOMER DETAILS RESPONSE
+      console.log("CUSTOMER DETAILS API RESPONSE:", data);
+
       setSelectedCustomer(data);
     } catch (err) {
+      console.error("Customer details error:", err);
       setDetailsError(err.message || "Something went wrong.");
     } finally {
       setDetailsLoading(false);
     }
   };
 
+  // COPY PUBLIC ID
+  const copyPublicId = async (publicId) => {
+    if (!publicId) return;
+
+    try {
+      await navigator.clipboard.writeText(publicId);
+      setCopiedId(publicId);
+
+      setTimeout(() => {
+        setCopiedId("");
+      }, 2000);
+    } catch (err) {
+      console.error("Unable to copy public ID:", err);
+    }
+  };
+
+  // FORMAT DATE
   const formatDate = (dateValue) => {
     if (!dateValue) return "Not available";
 
     const date = new Date(dateValue);
 
-    if (Number.isNaN(date.getTime())) return "Not available";
+    if (Number.isNaN(date.getTime())) {
+      return "Not available";
+    }
 
     return date.toLocaleString("en-IN", {
       day: "2-digit",
@@ -125,9 +175,11 @@ function AdminCustomers() {
     });
   };
 
+  // CLOSE DETAILS MODAL
   const closeDetails = () => {
     setSelectedCustomer(null);
     setDetailsError("");
+    setCopiedId("");
   };
 
   return (
@@ -152,13 +204,17 @@ function AdminCustomers() {
           onClick={fetchCustomers}
           disabled={loading}
         >
-          <RefreshCw size={17} className={loading ? "refresh-spin" : ""} />
+          <RefreshCw
+            size={17}
+            className={loading ? "refresh-spin" : ""}
+          />
           Refresh
         </button>
       </div>
 
       {/* STATISTICS */}
       <div className="customers-stats-grid">
+
         <div className="customers-stat-card">
           <div className="customers-stat-icon">
             <Users size={22} />
@@ -180,6 +236,7 @@ function AdminCustomers() {
             <h2>{loading ? "—" : filteredCustomers.length}</h2>
           </div>
         </div>
+
       </div>
 
       {/* CUSTOMER LIST */}
@@ -188,15 +245,18 @@ function AdminCustomers() {
         <div className="customers-list-header">
           <div>
             <h2>Registered Customers</h2>
-            <p>Customer accounts registered on City Mart.</p>
+            <p>
+              Customer accounts registered on City Mart.
+            </p>
           </div>
 
+          {/* SEARCH */}
           <div className="customers-search-box">
             <Search size={18} />
 
             <input
               type="text"
-              placeholder="Search name, email, phone or ID..."
+              placeholder="Search public ID, name, email or phone..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -213,6 +273,7 @@ function AdminCustomers() {
           </div>
         </div>
 
+        {/* ERROR */}
         {error && (
           <div className="customers-error">
             <AlertCircle size={18} />
@@ -224,24 +285,32 @@ function AdminCustomers() {
           </div>
         )}
 
+        {/* LOADING */}
         {loading ? (
           <div className="customers-state">
             <RefreshCw size={25} className="refresh-spin" />
             <p>Loading customers...</p>
           </div>
+
         ) : error ? null : filteredCustomers.length === 0 ? (
+
           <div className="customers-state">
             <Users size={38} />
             <h3>No customers found</h3>
+
             <p>
               {search
                 ? "Try another search term."
                 : "Registered customers will appear here."}
             </p>
           </div>
+
         ) : (
+
+          /* CUSTOMER TABLE */
           <div className="customers-table-wrapper">
             <table className="customers-table">
+
               <thead>
                 <tr>
                   <th>Customer</th>
@@ -255,8 +324,10 @@ function AdminCustomers() {
               <tbody>
                 {filteredCustomers.map((customer) => (
                   <tr key={customer.id}>
+
                     <td>
                       <div className="customer-name-cell">
+
                         <div className="customer-avatar">
                           {(customer.name || "C")
                             .trim()
@@ -265,39 +336,58 @@ function AdminCustomers() {
                         </div>
 
                         <div>
-                          <strong>{customer.name || "Unnamed"}</strong>
-                          <span>Customer #{customer.id}</span>
+                          <strong>
+                            {customer.name || "Unnamed"}
+                          </strong>
+
+                          <span>
+                            {customer.publicId || `#${customer.id}`}
+                          </span>
                         </div>
+
                       </div>
                     </td>
 
-                    <td>{customer.email || "—"}</td>
+                    <td>
+                      {customer.email || "—"}
+                    </td>
 
-                    <td>{customer.phoneNumber || "—"}</td>
+                    <td>
+                      {customer.phoneNumber || "—"}
+                    </td>
 
-                    <td>{formatDate(customer.registeredAt)}</td>
+                    <td>
+                      {formatDate(customer.registeredAt)}
+                    </td>
 
                     <td>
                       <button
                         className="customer-view-btn"
-                        onClick={() => openCustomerDetails(customer.id)}
+                        onClick={() =>
+                          openCustomerDetails(customer.id)
+                        }
                       >
                         <Eye size={16} />
                         View
                       </button>
                     </td>
+
                   </tr>
                 ))}
               </tbody>
+
             </table>
           </div>
         )}
 
+        {/* TABLE FOOTER */}
         {!loading && !error && filteredCustomers.length > 0 && (
           <div className="customers-table-footer">
-            Showing {filteredCustomers.length} of {customers.length} customers
+            Showing {filteredCustomers.length} of{" "}
+            {customers.length} customers
           </div>
         )}
+
       </div>
 
       {/* CUSTOMER DETAILS MODAL */}
@@ -310,6 +400,8 @@ function AdminCustomers() {
             className="customer-details-modal"
             onClick={(e) => e.stopPropagation()}
           >
+
+            {/* MODAL HEADER */}
             <div className="customer-modal-header">
               <div>
                 <span>CUSTOMER INFORMATION</span>
@@ -325,19 +417,30 @@ function AdminCustomers() {
               </button>
             </div>
 
+            {/* LOADING */}
             {detailsLoading ? (
               <div className="customers-state">
-                <RefreshCw size={25} className="refresh-spin" />
+                <RefreshCw
+                  size={25}
+                  className="refresh-spin"
+                />
                 <p>Loading customer details...</p>
               </div>
+
             ) : detailsError ? (
+
               <div className="customers-error">
                 <AlertCircle size={18} />
                 {detailsError}
               </div>
+
             ) : selectedCustomer ? (
+
               <>
+
+                {/* CUSTOMER PROFILE */}
                 <div className="customer-details-profile">
+
                   <div className="customer-details-avatar">
                     {(selectedCustomer.name || "C")
                       .trim()
@@ -346,30 +449,69 @@ function AdminCustomers() {
                   </div>
 
                   <h3>{selectedCustomer.name}</h3>
-                  <span>Customer #{selectedCustomer.id}</span>
+
+                  <span>
+                    {selectedCustomer.publicId ||
+                      `#${selectedCustomer.id}`}
+                  </span>
+
                 </div>
 
+                {/* CUSTOMER PUBLIC ID */}
+                <div className="customer-detail-item">
+                  <UserRound size={19} />
+
+                  <div>
+                    <span>Customer Public ID</span>
+                    <strong>
+                      {selectedCustomer.publicId || "Not available"}
+                    </strong>
+                  </div>
+
+                  {selectedCustomer.publicId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyPublicId(selectedCustomer.publicId)
+                      }
+                      title="Copy customer ID"
+                    >
+                      {copiedId === selectedCustomer.publicId
+                        ? <Check size={17} />
+                        : <Copy size={17} />}
+                    </button>
+                  )}
+                </div>
+
+                {/* CUSTOMER INFORMATION */}
                 <div className="customer-details-list">
+
                   <div className="customer-detail-item">
                     <Mail size={19} />
+
                     <div>
                       <span>Email Address</span>
-                      <strong>{selectedCustomer.email || "Not available"}</strong>
+                      <strong>
+                        {selectedCustomer.email || "Not available"}
+                      </strong>
                     </div>
                   </div>
 
                   <div className="customer-detail-item">
                     <Phone size={19} />
+
                     <div>
                       <span>Phone Number</span>
                       <strong>
-                        {selectedCustomer.phoneNumber || "Not available"}
+                        {selectedCustomer.phoneNumber ||
+                          "Not available"}
                       </strong>
                     </div>
                   </div>
 
                   <div className="customer-detail-item">
                     <CalendarDays size={19} />
+
                     <div>
                       <span>Registration Date</span>
                       <strong>
@@ -377,13 +519,18 @@ function AdminCustomers() {
                       </strong>
                     </div>
                   </div>
+
                 </div>
 
+                {/* READ ONLY NOTE */}
                 <div className="customer-readonly-note">
                   Customer information is displayed in read-only mode.
                 </div>
+
               </>
+
             ) : null}
+
           </div>
         </div>
       )}

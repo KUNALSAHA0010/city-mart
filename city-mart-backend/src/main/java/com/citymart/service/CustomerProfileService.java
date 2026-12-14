@@ -12,10 +12,9 @@ import com.citymart.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.citymart.service.CloudinaryService;
-import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.Map;
 
@@ -104,6 +103,7 @@ public class CustomerProfileService {
 
         return new CustomerProfileResponse(
                 user.getId(),
+                user.getPublicId(),
                 user.getName(),
                 user.getEmail(),
                 user.getPhoneNumber(),
@@ -117,7 +117,7 @@ public class CustomerProfileService {
                 profile.getUpdatedAt()
         );
     }
-    
+
     @Transactional
     public CustomerProfileResponse uploadProfileImage(
             String email,

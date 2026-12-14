@@ -49,13 +49,15 @@ function Login() {
         );
       }
 
-      // Save login information for this prototype
+      // Save authentication token
       localStorage.setItem("citymart_token", data.token);
 
+      // Save complete user information including Public ID
       localStorage.setItem(
         "citymart_user",
         JSON.stringify({
           id: data.id,
+          publicId: data.publicId || data.public_id || null,
           name: data.name,
           email: data.email,
           role: data.role
@@ -63,10 +65,13 @@ function Login() {
       );
 
       // Notify Navbar that login was successful
-      window.dispatchEvent(new Event("citymart-auth-changed"));
+      window.dispatchEvent(
+        new Event("citymart-auth-changed")
+      );
 
       alert("Welcome to City Mart, " + data.name + "!");
 
+      // Redirect according to role
       if (data.role === "ADMIN") {
         navigate("/admin/dashboard");
       } else if (data.role === "SHOP_OWNER") {

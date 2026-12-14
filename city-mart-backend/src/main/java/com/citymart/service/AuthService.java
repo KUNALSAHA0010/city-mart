@@ -21,15 +21,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final PublicIdGenerator publicIdGenerator;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            PublicIdGenerator publicIdGenerator) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.publicIdGenerator = publicIdGenerator;
     }
 
     // CUSTOMER AND SHOP OWNER REGISTRATION
@@ -41,6 +44,15 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException(
                 "Email is already registered"
+            );
+        }
+
+        if (request.role() == null ||
+            request.role() == UserRole.ADMIN) {
+
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only customer and shop owner registration is allowed."
             );
         }
 
@@ -56,22 +68,21 @@ public class AuthService {
         user.setPhoneNumber(request.phoneNumber());
         user.setRole(request.role());
 
-        if (request.role() == UserRole.ADMIN) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Admin registration is not allowed."
-            );
-        }
-        
+        // Generate unique public ID
+        user.setPublicId(
+            publicIdGenerator.generate(request.role())
+        );
+
         AppUser savedUser = userRepository.save(user);
 
         return new RegisterResponse(
-            savedUser.getId(),
-            savedUser.getName(),
-            savedUser.getEmail(),
-            savedUser.getRole().name(),
-            "Registration successful!"
-        );
+        	    savedUser.getId(),
+        	    savedUser.getPublicId(),
+        	    savedUser.getName(),
+        	    savedUser.getEmail(),
+        	    savedUser.getRole().name(),
+        	    "Registration successful!"
+        	);
     }
 
     // CUSTOMER AND SHOP OWNER LOGIN
@@ -96,12 +107,13 @@ public class AuthService {
         String token = jwtService.generateToken(user);
 
         return new LoginResponse(
-            user.getId(),
-            user.getName(),
-            user.getEmail(),
-            user.getRole().name(),
-            token,
-            "Login successful!"
-        );
+        	    user.getId(),
+        	    user.getPublicId(),
+        	    user.getName(),
+        	    user.getEmail(),
+        	    user.getRole().name(),
+        	    token,
+        	    "Login successful!"
+        	);	
     }
 }

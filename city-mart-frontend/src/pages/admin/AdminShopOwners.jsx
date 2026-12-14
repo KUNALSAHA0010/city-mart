@@ -13,7 +13,6 @@ import {
   Phone,
   Mail,
   CalendarDays,
-  UserRound,
   ChevronLeft,
   ChevronRight,
   RefreshCw
@@ -39,6 +38,7 @@ function AdminShopOwners() {
 
   const itemsPerPage = 8;
 
+  // LOAD SHOP OWNERS
   const loadOwners = async () => {
     setLoading(true);
     setError("");
@@ -73,15 +73,18 @@ function AdminShopOwners() {
     loadOwners();
   }, []);
 
+  // VERIFICATION STATUS
   const getStatus = (owner) =>
     owner.verificationStatus || "INCOMPLETE";
 
+  // SEARCH AND FILTER
   const filteredOwners = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return owners.filter((owner) => {
       const matchesSearch =
         !query ||
+        (owner.publicId || "").toLowerCase().includes(query) ||
         (owner.name || "").toLowerCase().includes(query) ||
         (owner.email || "").toLowerCase().includes(query) ||
         (owner.phoneNumber || "").toLowerCase().includes(query) ||
@@ -95,6 +98,7 @@ function AdminShopOwners() {
     });
   }, [owners, search, statusFilter]);
 
+  // PAGINATION
   const totalPages = Math.ceil(
     filteredOwners.length / itemsPerPage
   );
@@ -104,6 +108,7 @@ function AdminShopOwners() {
     currentPage * itemsPerPage
   );
 
+  // STATISTICS
   const approvedCount = owners.filter(
     (owner) => getStatus(owner) === "APPROVED"
   ).length;
@@ -116,6 +121,7 @@ function AdminShopOwners() {
     (owner) => getStatus(owner) === "INCOMPLETE"
   ).length;
 
+  // OPEN OWNER DETAILS
   const openOwnerDetails = async (ownerId) => {
     setDetailLoading(true);
     setSelectedOwner(null);
@@ -145,10 +151,12 @@ function AdminShopOwners() {
     }
   };
 
+  // CLOSE DETAILS
   const closeDetails = () => {
     setSelectedOwner(null);
   };
 
+  // FORMAT DATE
   const formatDate = (date) => {
     if (!date) return "Not available";
 
@@ -159,6 +167,7 @@ function AdminShopOwners() {
     });
   };
 
+  // STATUS CSS CLASS
   const getStatusClass = (status) => {
     switch (status) {
       case "APPROVED":
@@ -175,6 +184,7 @@ function AdminShopOwners() {
     }
   };
 
+  // CHANGE FILTER
   const changeFilter = (status) => {
     setStatusFilter(status);
     setCurrentPage(1);
@@ -209,6 +219,7 @@ function AdminShopOwners() {
           <div className="admin-owner-stat-icon total">
             <Users size={23} />
           </div>
+
           <div>
             <span>Total Owners</span>
             <h2>{loading ? "..." : owners.length}</h2>
@@ -219,6 +230,7 @@ function AdminShopOwners() {
           <div className="admin-owner-stat-icon approved">
             <ShieldCheck size={23} />
           </div>
+
           <div>
             <span>Approved</span>
             <h2>{loading ? "..." : approvedCount}</h2>
@@ -229,6 +241,7 @@ function AdminShopOwners() {
           <div className="admin-owner-stat-icon pending">
             <Clock size={23} />
           </div>
+
           <div>
             <span>Pending</span>
             <h2>{loading ? "..." : pendingCount}</h2>
@@ -239,6 +252,7 @@ function AdminShopOwners() {
           <div className="admin-owner-stat-icon incomplete">
             <Store size={23} />
           </div>
+
           <div>
             <span>Incomplete</span>
             <h2>{loading ? "..." : incompleteCount}</h2>
@@ -255,7 +269,7 @@ function AdminShopOwners() {
 
           <input
             type="text"
-            placeholder="Search name, email, phone or city..."
+            placeholder="Search ID, name, email, phone or city..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -264,7 +278,10 @@ function AdminShopOwners() {
           />
 
           {search && (
-            <button onClick={() => setSearch("")}>
+            <button onClick={() => {
+              setSearch("");
+              setCurrentPage(1);
+            }}>
               <X size={17} />
             </button>
           )}
@@ -316,6 +333,7 @@ function AdminShopOwners() {
         ) : !error ? (
           <div className="admin-owner-table-wrapper">
             <table className="admin-owner-table">
+
               <thead>
                 <tr>
                   <th>Shop Owner</th>
@@ -333,6 +351,7 @@ function AdminShopOwners() {
 
                     <td>
                       <div className="admin-owner-identity">
+
                         {owner.profileImageUrl ? (
                           <img
                             src={owner.profileImageUrl}
@@ -348,15 +367,20 @@ function AdminShopOwners() {
 
                         <div>
                           <strong>{owner.name}</strong>
-                          <span>ID: #{owner.ownerId}</span>
+                          <span>
+                            ID: {owner.publicId || `#${owner.ownerId}`}
+                          </span>
                         </div>
+
                       </div>
                     </td>
 
                     <td>
                       <div className="admin-owner-contact">
                         <span>{owner.email}</span>
-                        <small>{owner.phoneNumber || "No phone"}</small>
+                        <small>
+                          {owner.phoneNumber || "No phone"}
+                        </small>
                       </div>
                     </td>
 
@@ -395,6 +419,7 @@ function AdminShopOwners() {
                   </tr>
                 ))}
               </tbody>
+
             </table>
           </div>
         ) : null}
@@ -402,6 +427,7 @@ function AdminShopOwners() {
         {/* PAGINATION */}
         {!loading && !error && filteredOwners.length > 0 && (
           <div className="admin-owner-pagination">
+
             <span>
               Showing{" "}
               {(currentPage - 1) * itemsPerPage + 1}
@@ -436,6 +462,7 @@ function AdminShopOwners() {
                 <ChevronRight size={18} />
               </button>
             </div>
+
           </div>
         )}
 
@@ -451,6 +478,7 @@ function AdminShopOwners() {
             className="admin-owner-modal"
             onClick={(e) => e.stopPropagation()}
           >
+
             <div className="admin-owner-modal-header">
               <h2>Shop Owner Details</h2>
 
@@ -465,7 +493,9 @@ function AdminShopOwners() {
               </div>
             ) : selectedOwner && (
               <>
+
                 <div className="admin-owner-modal-profile">
+
                   {selectedOwner.profileImageUrl ? (
                     <img
                       src={selectedOwner.profileImageUrl}
@@ -479,7 +509,12 @@ function AdminShopOwners() {
                   )}
 
                   <h3>{selectedOwner.name}</h3>
-                  <p>Shop Owner #{selectedOwner.ownerId}</p>
+
+                  <p>
+                    Shop Owner ID:{" "}
+                    {selectedOwner.publicId ||
+                      `#${selectedOwner.ownerId}`}
+                  </p>
 
                   <span
                     className={`admin-owner-status ${getStatusClass(
@@ -488,6 +523,7 @@ function AdminShopOwners() {
                   >
                     {getStatus(selectedOwner)}
                   </span>
+
                 </div>
 
                 <div className="admin-owner-detail-grid">
@@ -496,7 +532,9 @@ function AdminShopOwners() {
                     <Mail />
                     <section>
                       <label>Email Address</label>
-                      <p>{selectedOwner.email || "Not available"}</p>
+                      <p>
+                        {selectedOwner.email || "Not available"}
+                      </p>
                     </section>
                   </div>
 
@@ -530,7 +568,9 @@ function AdminShopOwners() {
                     <CalendarDays />
                     <section>
                       <label>Registration Date</label>
-                      <p>{formatDate(selectedOwner.registeredAt)}</p>
+                      <p>
+                        {formatDate(selectedOwner.registeredAt)}
+                      </p>
                     </section>
                   </div>
 
@@ -570,8 +610,10 @@ function AdminShopOwners() {
                     Open Verification Module
                   </button>
                 </div>
+
               </>
             )}
+
           </div>
         </div>
       )}

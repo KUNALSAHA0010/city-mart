@@ -9,7 +9,7 @@ import {
   LogOut,
   CircleUserRound
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Navbar.css";
 
 function Navbar() {
@@ -19,6 +19,8 @@ function Navbar() {
   const [location, setLocation] = useState("");
   const [user, setUser] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const profileMenuRef = useRef(null);
 
   // Check login status
   const loadUser = () => {
@@ -40,6 +42,7 @@ function Navbar() {
 
     const handleAuthChange = () => {
       loadUser();
+      setMenuOpen(false);
     };
 
     window.addEventListener(
@@ -55,10 +58,44 @@ function Navbar() {
     };
   }, []);
 
+  // Close dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  // Close dropdown when navigating to another page
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   // Show search and Explore Local Stores only on browsing pages
   const showStoreDiscovery =
     pathname === "/" || pathname.startsWith("/store/");
 
+  // Navigate to search results
   const goToResults = (selectedLocation, coords = null) => {
     const params = new URLSearchParams();
 
@@ -81,6 +118,7 @@ function Navbar() {
     }, 300);
   };
 
+  // Search handler
   const handleSearch = (e) => {
     e.preventDefault();
 
@@ -92,6 +130,7 @@ function Navbar() {
     goToResults(location.trim());
   };
 
+  // Current location handler
   const handleCurrentLocation = (e) => {
     e.preventDefault();
 
@@ -121,6 +160,7 @@ function Navbar() {
     );
   };
 
+  // Logout handler
   const handleLogout = () => {
     localStorage.removeItem("citymart_token");
     localStorage.removeItem("citymart_user");
@@ -134,6 +174,12 @@ function Navbar() {
   };
 
   const isShopOwner = user?.role === "SHOP_OWNER";
+
+  // Get public ID
+  const publicId = user?.publicId || user?.public_id;
+
+  // Get role label
+  const roleLabel = isShopOwner ? "Shop Owner" : "Customer";
 
   // Hide navbar on Register page
   if (pathname === "/register") {
@@ -165,7 +211,7 @@ function Navbar() {
         <span>City<span>Mart</span></span>
       </Link>
 
-      {/* Store Discovery: Only on Home and Store Browsing Pages */}
+      {/* Store Discovery */}
       {showStoreDiscovery && (
         <>
           <Link
@@ -209,12 +255,14 @@ function Navbar() {
             </Link>
           </>
         ) : (
-          <div className="profile-menu">
+          <div className="profile-menu" ref={profileMenuRef}>
 
             <button
               type="button"
               className="profile-trigger"
-              onClick={() => setMenuOpen(!menuOpen)}
+              onClick={() => setMenuOpen((previous) => !previous)}
+              aria-expanded={menuOpen}
+              aria-label="Open user menu"
             >
               <span className="profile-avatar">
                 {user.name?.charAt(0).toUpperCase() || (
@@ -235,16 +283,28 @@ function Navbar() {
             {menuOpen && (
               <div className="profile-dropdown">
 
+                {/* User Information */}
                 <div className="dropdown-user-info">
+
+                  {/* Name */}
                   <strong>{user.name}</strong>
+
+                  {/* Email */}
                   <span>{user.email}</span>
-                  <small>
-                    {isShopOwner ? "Shop Owner" : "Customer"}
-                  </small>
+
+                  {/* Public ID */}
+                  <strong className="dropdown-public-id">
+                    {publicId || "ID not available"}
+                  </strong>
+
+                  {/* Customer / Shop Owner */}
+                  <small>{roleLabel}</small>
+
                 </div>
 
                 <div className="dropdown-divider" />
 
+                {/* Shop Owner Dashboard */}
                 {isShopOwner && (
                   <Link
                     to="/shop-owner/dashboard"
@@ -256,8 +316,13 @@ function Navbar() {
                   </Link>
                 )}
 
+                {/* Profile */}
                 <Link
-                  to={isShopOwner ? "/shop-owner/profile" : "/customer/profile"}
+                  to={
+                    isShopOwner
+                      ? "/shop-owner/profile"
+                      : "/customer/profile"
+                  }
                   className="dropdown-item"
                   onClick={() => setMenuOpen(false)}
                 >
@@ -265,6 +330,7 @@ function Navbar() {
                   My Profile
                 </Link>
 
+                {/* Logout */}
                 <button
                   type="button"
                   className="dropdown-item logout-item"

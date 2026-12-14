@@ -82,9 +82,13 @@ public class AdminShopOwnerService {
     private AdminShopOwnerResponse mapToResponse(
             AppUser owner,
             ShopOwnerProfile profile) {
+    	
+    	AppUser user = userRepository.findById(owner.getId())
+    	        .orElseThrow(() -> new RuntimeException("User not found"));
 
         return new AdminShopOwnerResponse(
                 owner.getId(),
+                user.getPublicId(),
                 owner.getName(),
                 owner.getEmail(),
                 owner.getPhoneNumber(),

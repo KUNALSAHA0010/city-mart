@@ -194,6 +194,7 @@
   border-radius: 13px;
   box-shadow: 0 12px 35px rgba(23, 36, 56, 0.13);
   animation: dropdownAppear 0.18s ease;
+  z-index: 1100;
 }
 
 @keyframes dropdownAppear {
@@ -208,6 +209,8 @@
   }
 }
 
+/* User information */
+
 .dropdown-user-info {
   display: flex;
   flex-direction: column;
@@ -215,16 +218,29 @@
   padding: 12px;
 }
 
-.dropdown-user-info strong {
+.dropdown-user-info > strong:first-child {
   color: #172438;
   font-size: 15px;
 }
 
-.dropdown-user-info span {
+.dropdown-user-info > span {
   color: #788292;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* Public ID - Green font only */
+
+.dropdown-user-info .dropdown-public-id {
+  color: #16a34a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+
+/* Customer / Shop Owner badge */
 
 .dropdown-user-info small {
   width: fit-content;
@@ -236,11 +252,15 @@
   font-weight: 700;
 }
 
+/* Divider */
+
 .dropdown-divider {
   height: 1px;
   margin: 5px 0;
   background: #eeeeee;
 }
+
+/* Dropdown items */
 
 .dropdown-item {
   width: 100%;

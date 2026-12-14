@@ -16,4 +16,6 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     AppUser findByEmail(String email);
 
     List<AppUser> findAllByRoleOrderByCreatedAtDesc(UserRole role);
+    
+    boolean existsByPublicId(String publicId);
 }
