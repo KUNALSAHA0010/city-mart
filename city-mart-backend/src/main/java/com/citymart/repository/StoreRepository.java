@@ -37,4 +37,6 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
     boolean existsBySlot_Id(Long slotId);
 
     Store findBySlot_Id(Long slotId);
+    
+    boolean existsByPublicId(String publicId);
 }

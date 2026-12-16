@@ -24,18 +24,25 @@ function AdminDashboard() {
 
   useEffect(() => {
     const loadDashboard = async () => {
-      const token = localStorage.getItem("citymart_token");
+      const token = sessionStorage.getItem("citymart_token");
 
       try {
         setLoading(true);
         setError("");
 
         if (!token) {
-          throw new Error("Authentication token not found. Please log in again.");
+          throw new Error(
+            "Authentication token not found. Please log in again."
+          );
         }
 
         const headers = {
           Authorization: `Bearer ${token}`
+        };
+
+        const fetchOptions = {
+          headers,
+          credentials: "include"
         };
 
         const [
@@ -46,19 +53,19 @@ function AdminDashboard() {
         ] = await Promise.all([
           fetch(
             `${API_URL}/admin/shop-owner-verifications/pending`,
-            { headers }
+            fetchOptions
           ),
           fetch(
             `${API_URL}/admin/stores`,
-            { headers }
+            fetchOptions
           ),
           fetch(
             `${API_URL}/admin/shop-owners`,
-            { headers }
+            fetchOptions
           ),
           fetch(
             `${API_URL}/admin/customers`,
-            { headers }
+            fetchOptions
           )
         ]);
 

@@ -33,7 +33,7 @@ function AdminCategories() {
   const [formError, setFormError] = useState("");
   const [statusUpdating, setStatusUpdating] = useState(null);
 
-  const token = () => localStorage.getItem("citymart_token");
+  const token = () => sessionStorage.getItem("citymart_token");
 
   const headers = () => ({
     Authorization: `Bearer ${token()}`
@@ -45,7 +45,8 @@ function AdminCategories() {
       setError("");
 
       const response = await fetch(`${API_URL}/admin/categories`, {
-        headers: headers()
+        headers: headers(),
+        credentials: "include"
       });
 
       if (!response.ok) {
@@ -58,6 +59,7 @@ function AdminCategories() {
 
       const data = await response.json();
       setCategories(Array.isArray(data) ? data : []);
+
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -88,7 +90,10 @@ function AdminCategories() {
     });
   }, [categories, search, filter]);
 
-  const activeCount = categories.filter((category) => category.active).length;
+  const activeCount = categories.filter(
+    (category) => category.active
+  ).length;
+
   const inactiveCount = categories.length - activeCount;
 
   const generateSlug = (value) =>
@@ -165,6 +170,7 @@ function AdminCategories() {
             ...headers(),
             "Content-Type": "application/json"
           },
+          credentials: "include",
           body: JSON.stringify({
             name: cleanName,
             slug: cleanSlug
@@ -188,6 +194,7 @@ function AdminCategories() {
       setShowModal(false);
       setEditingCategory(null);
       await fetchCategories();
+
     } catch (err) {
       setFormError(err.message || "Something went wrong.");
     } finally {
@@ -198,7 +205,11 @@ function AdminCategories() {
   const toggleStatus = async (category) => {
     const action = category.active ? "deactivate" : "activate";
 
-    if (!window.confirm(`Are you sure you want to ${action} this category?`)) {
+    if (
+      !window.confirm(
+        `Are you sure you want to ${action} this category?`
+      )
+    ) {
       return;
     }
 
@@ -210,7 +221,8 @@ function AdminCategories() {
         `${API_URL}/admin/categories/${category.id}/status?active=${!category.active}`,
         {
           method: "PATCH",
-          headers: headers()
+          headers: headers(),
+          credentials: "include"
         }
       );
 
@@ -219,6 +231,7 @@ function AdminCategories() {
       }
 
       await fetchCategories();
+
     } catch (err) {
       setError(err.message || "Unable to update category status.");
     } finally {
@@ -304,14 +317,19 @@ function AdminCategories() {
       <div className="categories-toolbar">
         <div className="categories-search">
           <Search size={19} />
+
           <input
             type="text"
             placeholder="Search category name, slug or ID..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+
           {search && (
-            <button onClick={() => setSearch("")} aria-label="Clear search">
+            <button
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
               <X size={17} />
             </button>
           )}
@@ -332,6 +350,7 @@ function AdminCategories() {
         <div className="categories-error">
           <AlertCircle size={18} />
           {error}
+
           <button onClick={() => setError("")}>
             <X size={16} />
           </button>
@@ -346,7 +365,10 @@ function AdminCategories() {
 
         {loading ? (
           <div className="categories-message">
-            <RefreshCw className="categories-spinner" size={25} />
+            <RefreshCw
+              className="categories-spinner"
+              size={25}
+            />
             <p>Loading categories...</p>
           </div>
         ) : filteredCategories.length === 0 ? (
@@ -434,7 +456,10 @@ function AdminCategories() {
       </div>
 
       {showModal && (
-        <div className="category-modal-overlay" onClick={closeModal}>
+        <div
+          className="category-modal-overlay"
+          onClick={closeModal}
+        >
           <div
             className="category-modal"
             onClick={(event) => event.stopPropagation()}
@@ -451,36 +476,50 @@ function AdminCategories() {
                 </p>
               </div>
 
-              <button onClick={closeModal} disabled={saving}>
+              <button
+                onClick={closeModal}
+                disabled={saving}
+              >
                 <X size={21} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit}>
               <div className="category-form-group">
-                <label htmlFor="categoryName">Category Name</label>
+                <label htmlFor="categoryName">
+                  Category Name
+                </label>
+
                 <input
                   id="categoryName"
                   type="text"
                   placeholder="e.g. Electronics"
                   value={name}
-                  onChange={(event) => handleNameChange(event.target.value)}
+                  onChange={(event) =>
+                    handleNameChange(event.target.value)
+                  }
                   maxLength={100}
                   required
                 />
               </div>
 
               <div className="category-form-group">
-                <label htmlFor="categorySlug">Category Slug</label>
+                <label htmlFor="categorySlug">
+                  Category Slug
+                </label>
+
                 <input
                   id="categorySlug"
                   type="text"
                   placeholder="e.g. electronics"
                   value={slug}
-                  onChange={(event) => handleSlugChange(event.target.value)}
+                  onChange={(event) =>
+                    handleSlugChange(event.target.value)
+                  }
                   maxLength={120}
                   required
                 />
+
                 <small>
                   Used in URLs. Spaces are automatically replaced with hyphens.
                 </small>

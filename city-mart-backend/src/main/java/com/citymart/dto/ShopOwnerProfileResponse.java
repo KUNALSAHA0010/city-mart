@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public record ShopOwnerProfileResponse(
 
         Long userId,
+        String publicId,
         String name,
         String email,
         String phoneNumber,

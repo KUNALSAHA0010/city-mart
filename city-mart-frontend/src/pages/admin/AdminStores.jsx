@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+
 import {
   Store,
   Search,
@@ -12,7 +13,10 @@ import {
   CalendarDays,
   Tag,
   User,
-  AlertCircle
+  AlertCircle,
+  Copy,
+  Check,
+  Mail
 } from "lucide-react";
 
 import "./AdminStores.css";
@@ -23,6 +27,7 @@ function AdminStores() {
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -30,12 +35,25 @@ function AdminStores() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
 
-  const getToken = () => localStorage.getItem("citymart_token");
+  const [copiedId, setCopiedId] = useState("");
 
-  const getAuthHeaders = () => ({
-    Authorization: `Bearer ${getToken()}`
-  });
+  // AUTHENTICATION
+  const getToken = () =>
+    sessionStorage.getItem("citymart_token");
 
+  const getAuthHeaders = () => {
+    const token = getToken();
+
+    if (!token) {
+      throw new Error("Authentication token not found. Please log in again.");
+    }
+
+    return {
+      Authorization: `Bearer ${token}`
+    };
+  };
+
+  // FETCH ALL STORES
   const fetchStores = async () => {
     try {
       setLoading(true);
@@ -43,7 +61,8 @@ function AdminStores() {
 
       const response = await fetch(`${API_URL}/admin/stores`, {
         method: "GET",
-        headers: getAuthHeaders()
+        headers: getAuthHeaders(),
+        credentials: "include"
       });
 
       if (!response.ok) {
@@ -56,6 +75,7 @@ function AdminStores() {
 
       const data = await response.json();
       setStores(Array.isArray(data) ? data : []);
+
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -67,6 +87,27 @@ function AdminStores() {
     fetchStores();
   }, []);
 
+  // COPY PUBLIC ID
+  const handleCopyId = async (publicId) => {
+    if (!publicId) return;
+
+    try {
+      await navigator.clipboard.writeText(publicId);
+
+      setCopiedId(publicId);
+
+      setTimeout(() => {
+        setCopiedId((current) =>
+          current === publicId ? "" : current
+        );
+      }, 2000);
+
+    } catch (err) {
+      console.error("Unable to copy Public ID:", err);
+    }
+  };
+
+  // SEARCH AND FILTER
   const filteredStores = useMemo(() => {
     return stores.filter((store) => {
       const searchText = search.toLowerCase().trim();
@@ -74,7 +115,10 @@ function AdminStores() {
       const matchesSearch =
         !searchText ||
         store.storeName?.toLowerCase().includes(searchText) ||
-        store.ownerId?.toString().includes(searchText) ||
+        store.storePublicId?.toLowerCase().includes(searchText) ||
+        store.ownerPublicId?.toLowerCase().includes(searchText) ||
+        store.ownerName?.toLowerCase().includes(searchText) ||
+        store.ownerEmail?.toLowerCase().includes(searchText) ||
         store.categoryName?.toLowerCase().includes(searchText) ||
         store.city?.toLowerCase().includes(searchText) ||
         store.state?.toLowerCase().includes(searchText) ||
@@ -95,6 +139,7 @@ function AdminStores() {
     (store) => store.status === "COMPLETED"
   ).length;
 
+  // OPEN STORE DETAILS
   const openStoreDetails = async (storeId) => {
     try {
       setDetailsLoading(true);
@@ -105,7 +150,8 @@ function AdminStores() {
         `${API_URL}/admin/stores/${storeId}`,
         {
           method: "GET",
-          headers: getAuthHeaders()
+          headers: getAuthHeaders(),
+          credentials: "include"
         }
       );
 
@@ -115,6 +161,7 @@ function AdminStores() {
 
       const data = await response.json();
       setSelectedStore(data);
+
     } catch (err) {
       setDetailsError(err.message || "Something went wrong.");
     } finally {
@@ -133,7 +180,9 @@ function AdminStores() {
 
     const parsedDate = new Date(date);
 
-    if (Number.isNaN(parsedDate.getTime())) return "Not available";
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not available";
+    }
 
     return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
@@ -154,10 +203,40 @@ function AdminStores() {
     return status === "COMPLETED" ? "completed" : "building";
   };
 
+  // REUSABLE PUBLIC ID DISPLAY
+  const PublicIdDisplay = ({ label, value }) => (
+    <div className="admin-store-public-id">
+      <div>
+        <span>{label}</span>
+        <strong>{value || "Not available"}</strong>
+      </div>
+
+      {value && (
+        <button
+          type="button"
+          onClick={() => handleCopyId(value)}
+          title={`Copy ${label}`}
+        >
+          {copiedId === value ? (
+            <>
+              <Check size={15} />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy size={15} />
+              Copy
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="admin-stores-page">
 
-      {/* Page Header */}
+      {/* PAGE HEADER */}
       <div className="admin-stores-header">
         <div>
           <h1>Store Management</h1>
@@ -174,7 +253,7 @@ function AdminStores() {
         </button>
       </div>
 
-      {/* Statistics */}
+      {/* STATISTICS */}
       <div className="stores-stats-grid">
 
         <div className="stores-stat-card">
@@ -209,19 +288,24 @@ function AdminStores() {
 
       </div>
 
-      {/* Search and Filters */}
+      {/* SEARCH AND FILTERS */}
       <div className="stores-toolbar">
 
         <div className="stores-search-box">
           <Search size={19} />
+
           <input
             type="text"
-            placeholder="Search store, owner ID, category or location..."
+            placeholder="Search store, owner name, category or location..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+
           {search && (
-            <button onClick={() => setSearch("")} aria-label="Clear search">
+            <button
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
               <X size={17} />
             </button>
           )}
@@ -239,7 +323,7 @@ function AdminStores() {
 
       </div>
 
-      {/* Store List */}
+      {/* STORE LIST */}
       <div className="stores-table-container">
 
         <div className="stores-table-heading">
@@ -272,7 +356,7 @@ function AdminStores() {
                   <th>Store</th>
                   <th>Category</th>
                   <th>Location</th>
-                  <th>Owner ID</th>
+                  <th>Shop Owner Name</th>
                   <th>Status</th>
                   <th>Created</th>
                   <th>Action</th>
@@ -282,6 +366,7 @@ function AdminStores() {
               <tbody>
                 {filteredStores.map((store) => (
                   <tr key={store.id}>
+
                     <td>
                       <div className="store-table-info">
                         {store.logoUrl ? (
@@ -297,13 +382,20 @@ function AdminStores() {
                         )}
 
                         <div>
-                          <strong>{store.storeName || "Unnamed Store"}</strong>
-                          <small>Store ID: #{store.id}</small>
+                          <strong>
+                            {store.storeName || "Unnamed Store"}
+                          </strong>
+
+                          <small className="admin-store-table-public-id">
+                            Store ID: {store.storePublicId || "Not available"}
+                          </small>
                         </div>
                       </div>
                     </td>
 
-                    <td>{store.categoryName || "Not assigned"}</td>
+                    <td>
+                      {store.categoryName || "Not assigned"}
+                    </td>
 
                     <td>
                       <div className="store-location-cell">
@@ -312,7 +404,14 @@ function AdminStores() {
                       </div>
                     </td>
 
-                    <td>#{store.ownerId ?? "N/A"}</td>
+                    <td>
+                      <div className="admin-store-owner-cell">
+                        <User size={15} />
+                        <span>
+                          {store.ownerName || "Not available"}
+                        </span>
+                      </div>
+                    </td>
 
                     <td>
                       <span
@@ -336,6 +435,7 @@ function AdminStores() {
                         View
                       </button>
                     </td>
+
                   </tr>
                 ))}
               </tbody>
@@ -344,7 +444,7 @@ function AdminStores() {
         )}
       </div>
 
-      {/* Store Details Modal */}
+      {/* STORE DETAILS MODAL */}
       {(selectedStore || detailsLoading || detailsError) && (
         <div
           className="store-details-overlay"
@@ -354,6 +454,7 @@ function AdminStores() {
             className="store-details-modal"
             onClick={(e) => e.stopPropagation()}
           >
+
             <div className="store-details-header">
               <div>
                 <h2>Store Details</h2>
@@ -392,6 +493,7 @@ function AdminStores() {
                 )}
 
                 <div className="store-details-main">
+
                   {selectedStore.logoUrl ? (
                     <img
                       src={selectedStore.logoUrl}
@@ -406,6 +508,7 @@ function AdminStores() {
 
                   <div className="store-details-title">
                     <h3>{selectedStore.storeName}</h3>
+
                     <span
                       className={`store-status-badge ${getStatusClass(
                         selectedStore.status
@@ -414,32 +517,79 @@ function AdminStores() {
                       {selectedStore.status}
                     </span>
                   </div>
-                  <p>{selectedStore.description || "No description provided."}</p>
+
+                  <p>
+                    {selectedStore.description ||
+                      "No description provided."}
+                  </p>
+
                 </div>
 
+                {/* PUBLIC IDs */}
+                <div className="store-details-public-ids">
+
+                  <PublicIdDisplay
+                    label="Store Public ID"
+                    value={selectedStore.storePublicId}
+                  />
+
+                  <PublicIdDisplay
+                    label="Shop Owner Public ID"
+                    value={selectedStore.ownerPublicId}
+                  />
+
+                </div>
+
+                {/* STORE AND OWNER INFORMATION */}
                 <div className="store-details-grid">
 
                   <div className="store-detail-item">
                     <Tag size={18} />
                     <div>
                       <span>Category</span>
-                      <strong>{selectedStore.categoryName || "Not assigned"}</strong>
+                      <strong>
+                        {selectedStore.categoryName || "Not assigned"}
+                      </strong>
                     </div>
                   </div>
 
                   <div className="store-detail-item">
                     <User size={18} />
                     <div>
-                      <span>Owner ID</span>
-                      <strong>{selectedStore.ownerId ?? "N/A"}</strong>
+                      <span>Shop Owner Name</span>
+                      <strong>
+                        {selectedStore.ownerName || "Not available"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="store-detail-item">
+                    <Mail size={18} />
+                    <div>
+                      <span>Shop Owner Email</span>
+                      <strong>
+                        {selectedStore.ownerEmail || "Not available"}
+                      </strong>
                     </div>
                   </div>
 
                   <div className="store-detail-item">
                     <Phone size={18} />
                     <div>
-                      <span>Phone Number</span>
-                      <strong>{selectedStore.phoneNumber || "Not provided"}</strong>
+                      <span>Store Phone Number</span>
+                      <strong>
+                        {selectedStore.phoneNumber || "Not provided"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="store-detail-item">
+                    <Mail size={18} />
+                    <div>
+                      <span>Shop Email</span>
+                      <strong>
+                        {selectedStore.storeEmail || "Not provided"}
+                      </strong>
                     </div>
                   </div>
 
@@ -447,7 +597,9 @@ function AdminStores() {
                     <CalendarDays size={18} />
                     <div>
                       <span>Created Date</span>
-                      <strong>{formatDate(selectedStore.createdAt)}</strong>
+                      <strong>
+                        {formatDate(selectedStore.createdAt)}
+                      </strong>
                     </div>
                   </div>
 
@@ -471,7 +623,9 @@ function AdminStores() {
                     <MapPin size={18} />
                     <div>
                       <span>Latitude</span>
-                      <strong>{selectedStore.latitude ?? "Not available"}</strong>
+                      <strong>
+                        {selectedStore.latitude ?? "Not available"}
+                      </strong>
                     </div>
                   </div>
 
@@ -479,7 +633,9 @@ function AdminStores() {
                     <MapPin size={18} />
                     <div>
                       <span>Longitude</span>
-                      <strong>{selectedStore.longitude ?? "Not available"}</strong>
+                      <strong>
+                        {selectedStore.longitude ?? "Not available"}
+                      </strong>
                     </div>
                   </div>
 
@@ -499,6 +655,7 @@ function AdminStores() {
 
               </div>
             )}
+
           </div>
         </div>
       )}

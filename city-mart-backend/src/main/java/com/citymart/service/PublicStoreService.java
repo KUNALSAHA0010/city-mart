@@ -118,12 +118,10 @@ public class PublicStoreService {
         return storeRepository
                 .findAllByStatus(StoreStatus.COMPLETED)
                 .stream()
-
                 .filter(store ->
                         store.getLatitude() != null
                         && store.getLongitude() != null
                 )
-
                 .map(store -> {
 
                     double distance = calculateDistance(
@@ -138,18 +136,14 @@ public class PublicStoreService {
                             distance
                     );
                 })
-
                 .filter(entry -> entry.getValue() <= radius)
-
                 .sorted(Comparator.comparingDouble(
                         Map.Entry::getValue
                 ))
-
                 .map(entry -> mapToResponse(
                         entry.getKey(),
                         entry.getValue()
                 ))
-
                 .toList();
     }
 
@@ -187,10 +181,8 @@ public class PublicStoreService {
         double a =
                 Math.sin(latDistance / 2)
                 * Math.sin(latDistance / 2)
-
                 + Math.cos(Math.toRadians(latitude1))
                 * Math.cos(Math.toRadians(latitude2))
-
                 * Math.sin(lonDistance / 2)
                 * Math.sin(lonDistance / 2);
 
@@ -206,69 +198,87 @@ public class PublicStoreService {
     // CONVERT STORE ENTITY TO RESPONSE
     // ==========================================
 
-    private StoreResponse mapToResponse(Store store) {
 
-        return new StoreResponse(
-                store.getId(),
-                store.getStoreName(),
-                store.getDescription(),
-                store.getPhoneNumber(),
-                store.getAddress(),
-                store.getCity(),
-                store.getState(),
-                store.getPostalCode(),
-                store.getCountry(),
+	private StoreResponse mapToResponse(Store store) {
+	
+	    return new StoreResponse(
+	            store.getId(),
+	            store.getPublicId(),
+	            store.getStoreName(),
+	            store.getDescription(),
+	            store.getPhoneNumber(),
+	            store.getAddress(),
+	            store.getCity(),
+	            store.getState(),
+	            store.getPostalCode(),
+	            store.getCountry(),
+	            store.getCategory().getId(),
+	            store.getCategory().getName(),
+	            store.getLogoUrl(),
+	            store.getCoverImageUrl(),
+	            store.getStatus(),
+	            store.isBasicSetupCompleted()
+	                    || store.getStatus() == StoreStatus.COMPLETED,
+	            store.getOwner().getId(),
+	            store.getOwner().getPublicId(),
+	            store.getOwner().getName(),
+	            store.getOwner().getEmail(),
+	            store.getCreatedAt(),
+	            "Store details retrieved successfully.",
+	            store.getLatitude(),
+	            store.getLongitude(),
+	            null,
+	            store.getStoreEmail(),
+	            store.getImage1Url(),
+	            store.getImage2Url(),
+	            store.getImage3Url(),
+	            store.getImage4Url()
+	    );
+	}
 
-                store.getCategory().getId(),
-                store.getCategory().getName(),
-
-                store.getLogoUrl(),
-                store.getCoverImageUrl(),
-                store.getStatus(),
-                store.getOwner().getId(),
-                store.getCreatedAt(),
-
-                "Store details retrieved successfully.",
-
-                store.getLatitude(),
-                store.getLongitude(),
-                null
-        );
-    }
 
     // ==========================================
     // CONVERT NEARBY STORE TO RESPONSE
     // ==========================================
 
-    private StoreResponse mapToResponse(
-            Store store,
-            Double distanceKm) {
 
-        return new StoreResponse(
-                store.getId(),
-                store.getStoreName(),
-                store.getDescription(),
-                store.getPhoneNumber(),
-                store.getAddress(),
-                store.getCity(),
-                store.getState(),
-                store.getPostalCode(),
-                store.getCountry(),
+	private StoreResponse mapToResponse(
+	        Store store,
+	        Double distanceKm) {
+	
+	    return new StoreResponse(
+	            store.getId(),
+	            store.getPublicId(),
+	            store.getStoreName(),
+	            store.getDescription(),
+	            store.getPhoneNumber(),
+	            store.getAddress(),
+	            store.getCity(),
+	            store.getState(),
+	            store.getPostalCode(),
+	            store.getCountry(),
+	            store.getCategory().getId(),
+	            store.getCategory().getName(),
+	            store.getLogoUrl(),
+	            store.getCoverImageUrl(),
+	            store.getStatus(),
+	            store.isBasicSetupCompleted()
+	                    || store.getStatus() == StoreStatus.COMPLETED,
+	            store.getOwner().getId(),
+	            store.getOwner().getPublicId(),
+	            store.getOwner().getName(),
+	            store.getOwner().getEmail(),
+	            store.getCreatedAt(),
+	            "Nearby store found successfully.",
+	            store.getLatitude(),
+	            store.getLongitude(),
+	            distanceKm,
+	            store.getStoreEmail(),
+	            store.getImage1Url(),
+	            store.getImage2Url(),
+	            store.getImage3Url(),
+	            store.getImage4Url()
+	    );
+	}
 
-                store.getCategory().getId(),
-                store.getCategory().getName(),
-
-                store.getLogoUrl(),
-                store.getCoverImageUrl(),
-                store.getStatus(),
-                store.getOwner().getId(),
-                store.getCreatedAt(),
-
-                "Nearby store found successfully.",
-
-                store.getLatitude(),
-                store.getLongitude(),
-                distanceKm
-        );
-    }
 }

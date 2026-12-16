@@ -1,6 +1,7 @@
 
 package com.citymart.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,11 @@ public record StoreRequest(
 
         @Size(max = 20)
         String phoneNumber,
+
+        // Optional store email address
+        @Email(message = "Please enter a valid store email address")
+        @Size(max = 150, message = "Store email cannot exceed 150 characters")
+        String storeEmail,
 
         @Size(max = 255)
         String address,

@@ -2,8 +2,9 @@
 import { Navigate } from "react-router-dom";
 
 function AdminRoute({ children }) {
-  const token = localStorage.getItem("citymart_token");
-  const userData = localStorage.getItem("citymart_user");
+
+  const token = sessionStorage.getItem("citymart_token");
+  const userData = sessionStorage.getItem("citymart_user");
 
   if (!token || !userData) {
     return <Navigate to="/login" replace />;
@@ -12,10 +13,14 @@ function AdminRoute({ children }) {
   let user;
 
   try {
+
     user = JSON.parse(userData);
+
   } catch {
-    localStorage.removeItem("citymart_user");
-    localStorage.removeItem("citymart_token");
+
+    sessionStorage.removeItem("citymart_user");
+    sessionStorage.removeItem("citymart_token");
+
     return <Navigate to="/login" replace />;
   }
 

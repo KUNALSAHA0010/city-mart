@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/shop-owner/stores")
@@ -25,6 +26,10 @@ public class StoreController {
         this.storeService = storeService;
     }
 
+    // ==========================================
+    // CREATE STORE
+    // ==========================================
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public StoreResponse createStore(
@@ -34,12 +39,20 @@ public class StoreController {
         return storeService.createStore(request, authentication);
     }
 
+    // ==========================================
+    // GET ALL STORES OF LOGGED-IN OWNER
+    // ==========================================
+
     @GetMapping("/my")
     public List<StoreResponse> getMyStores(
             Authentication authentication) {
 
         return storeService.getMyStores(authentication);
     }
+
+    // ==========================================
+    // GET SINGLE STORE
+    // ==========================================
 
     @GetMapping("/{storeId}")
     public StoreResponse getMyStore(
@@ -48,6 +61,10 @@ public class StoreController {
 
         return storeService.getMyStore(storeId, authentication);
     }
+
+    // ==========================================
+    // UPLOAD STORE IMAGE
+    // ==========================================
 
     @PostMapping("/{storeId}/images")
     public StoreImageUploadResponse uploadStoreImage(
@@ -64,11 +81,49 @@ public class StoreController {
         );
     }
 
+    // ==========================================
+    // DELETE STORE IMAGE
+    // ==========================================
+
+    @DeleteMapping("/{storeId}/images/{imageType}")
+    public Map<String, String> deleteStoreImage(
+            @PathVariable Long storeId,
+            @PathVariable String imageType,
+            Authentication authentication) {
+
+        return storeService.deleteStoreImage(
+                storeId,
+                imageType,
+                authentication
+        );
+    }
+
+    // ==========================================
+    // COMPLETE BASIC STORE SETUP
+    // ==========================================
+
     @PutMapping("/{storeId}/complete")
     public StoreResponse completeStore(
             @PathVariable Long storeId,
             Authentication authentication) {
 
         return storeService.completeStore(storeId, authentication);
+    }
+
+    // ==========================================
+    // UPDATE STORE
+    // ==========================================
+
+    @PutMapping("/{storeId}")
+    public StoreResponse updateStore(
+            @PathVariable Long storeId,
+            @Valid @RequestBody StoreRequest request,
+            Authentication authentication) {
+
+        return storeService.updateStore(
+                storeId,
+                request,
+                authentication
+        );
     }
 }

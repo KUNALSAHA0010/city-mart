@@ -9,17 +9,34 @@ import "./AdminLayout.css";
 function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const user = JSON.parse(
-    localStorage.getItem("citymart_user") || "{}"
-  );
+  let user = {};
+
+  try {
+    user = JSON.parse(
+      sessionStorage.getItem("citymart_user") || "{}"
+    );
+  } catch {
+    user = {};
+  }
 
   return (
     <div className="admin-layout">
-      <div className={sidebarOpen ? "admin-sidebar-overlay show" : "admin-sidebar-overlay"}
+      <div
+        className={
+          sidebarOpen
+            ? "admin-sidebar-overlay show"
+            : "admin-sidebar-overlay"
+        }
         onClick={() => setSidebarOpen(false)}
       />
 
-      <div className={sidebarOpen ? "admin-sidebar-wrapper open" : "admin-sidebar-wrapper"}>
+      <div
+        className={
+          sidebarOpen
+            ? "admin-sidebar-wrapper open"
+            : "admin-sidebar-wrapper"
+        }
+      >
         <AdminSidebar />
       </div>
 

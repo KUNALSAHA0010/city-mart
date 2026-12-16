@@ -18,12 +18,17 @@ import com.citymart.repository.StoreRepository;
 import com.citymart.repository.UserRepository;
 import com.citymart.repository.CategoryRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -33,24 +38,33 @@ import java.util.Map;
 @Service
 public class StoreService {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(StoreService.class);
+
     private final StoreRepository storeRepository;
     private final UserRepository userRepository;
     private final ShopSlotRepository shopSlotRepository;
     private final CategoryRepository categoryRepository;
     private final CloudinaryService cloudinaryService;
+    private final StoreModuleService storeModuleService;
+    private final PublicIdGenerator publicIdGenerator;
 
     public StoreService(
             StoreRepository storeRepository,
             UserRepository userRepository,
             ShopSlotRepository shopSlotRepository,
             CategoryRepository categoryRepository,
-            CloudinaryService cloudinaryService) {
+            CloudinaryService cloudinaryService,
+            StoreModuleService storeModuleService,
+            PublicIdGenerator publicIdGenerator) {
 
         this.storeRepository = storeRepository;
         this.userRepository = userRepository;
         this.shopSlotRepository = shopSlotRepository;
         this.categoryRepository = categoryRepository;
         this.cloudinaryService = cloudinaryService;
+        this.storeModuleService = storeModuleService;
+        this.publicIdGenerator = publicIdGenerator;
     }
 
     // ==========================================
@@ -64,7 +78,6 @@ public class StoreService {
 
         AppUser owner = getAuthenticatedOwner(authentication);
 
-        // Validate category
         Category category = categoryRepository
                 .findById(request.categoryId())
                 .orElseThrow(() -> new ResponseStatusException(
@@ -79,7 +92,7 @@ public class StoreService {
             );
         }
 
-        // Find an available slot belonging to this owner
+        // Find an available slot belonging to this owner.
         ShopSlot slot =
                 shopSlotRepository
                         .findFirstByOwner_IdAndStatusOrderByCreatedAtAsc(
@@ -94,12 +107,15 @@ public class StoreService {
             );
         }
 
-        // Create store
         Store store = new Store();
 
+        // Automatically generate an immutable public store ID.
+        store.setPublicId(publicIdGenerator.generateStorePublicId());
+        
         store.setStoreName(request.storeName());
         store.setDescription(request.description());
         store.setPhoneNumber(request.phoneNumber());
+        store.setStoreEmail(request.storeEmail());
         store.setAddress(request.address());
         store.setCity(request.city());
         store.setState(request.state());
@@ -110,19 +126,20 @@ public class StoreService {
         store.setCategory(category);
 
         // Store starts in BUILDING status.
-        // No admin approval is required.
         store.setStatus(StoreStatus.BUILDING);
 
-        // Assign purchased slot to store
+        // Basic setup starts incomplete.
+        store.setBasicSetupCompleted(false);
+
+        // Assign purchased slot to store.
         store.setSlot(slot);
 
-        // Consume the slot immediately after successful creation
+        // Consume slot immediately after successful creation.
         slot.setStatus(SlotStatus.USED);
         slot.setUsedAt(LocalDateTime.now());
 
         shopSlotRepository.save(slot);
 
-        // Save store
         Store savedStore = storeRepository.save(store);
 
         return convertToResponse(
@@ -179,7 +196,77 @@ public class StoreService {
     }
 
     // ==========================================
-    // COMPLETE STORE
+    // UPDATE STORE DETAILS
+    // ==========================================
+
+    @Transactional
+    public StoreResponse updateStore(
+            Long storeId,
+            StoreRequest request,
+            Authentication authentication) {
+
+        AppUser owner = getAuthenticatedOwner(authentication);
+
+        Store store = storeRepository.findByIdAndOwner_Id(
+                storeId,
+                owner.getId()
+        );
+
+        if (store == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Store not found."
+            );
+        }
+
+        Category category = categoryRepository
+                .findById(request.categoryId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Selected category does not exist."
+                ));
+
+        if (!category.isActive()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Selected category is not active."
+            );
+        }
+
+        // Prevent changing category after basic setup.
+        // Module assignments depend on the original category.
+        if (store.isBasicSetupCompleted()
+                && !store.getCategory().getId().equals(category.getId())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Store category cannot be changed after basic setup is completed."
+            );
+        }
+
+        // Update existing store details.
+        store.setStoreName(request.storeName());
+        store.setDescription(request.description());
+        store.setPhoneNumber(request.phoneNumber());
+        store.setStoreEmail(request.storeEmail());
+        store.setAddress(request.address());
+        store.setCity(request.city());
+        store.setState(request.state());
+        store.setPostalCode(request.postalCode());
+        store.setCountry(request.country());
+        store.setCategory(category);
+
+        // Do not change slot, status, or setup completion.
+        Store updatedStore = storeRepository.save(store);
+
+        return convertToResponse(
+                updatedStore,
+                "Store details updated successfully."
+        );
+    }
+
+    // ==========================================
+    // COMPLETE BASIC STORE SETUP
     // ==========================================
 
     @Transactional
@@ -201,65 +288,54 @@ public class StoreService {
             );
         }
 
-        // Check if already completed
+        // Store is already published.
         if (store.getStatus() == StoreStatus.COMPLETED) {
             return convertToResponse(
                     store,
-                    "Store is already completed."
+                    "Store is already published."
             );
         }
 
-        // Validate required store details and images
-        boolean detailsComplete =
-                store.getStoreName() != null &&
-                !store.getStoreName().isBlank() &&
+        // Basic setup already completed.
+        // Ensure category modules are initialized.
+        if (store.isBasicSetupCompleted()) {
 
-                store.getDescription() != null &&
-                !store.getDescription().isBlank() &&
+            storeModuleService.getStoreModules(
+                    storeId,
+                    authentication
+            );
 
-                store.getPhoneNumber() != null &&
-                !store.getPhoneNumber().isBlank() &&
+            return convertToResponse(
+                    store,
+                    "Basic setup is already completed. Continue with your store modules."
+            );
+        }
 
-                store.getAddress() != null &&
-                !store.getAddress().isBlank() &&
-
-                store.getCity() != null &&
-                !store.getCity().isBlank() &&
-
-                store.getState() != null &&
-                !store.getState().isBlank() &&
-
-                store.getPostalCode() != null &&
-                !store.getPostalCode().isBlank() &&
-
-                store.getCountry() != null &&
-                !store.getCountry().isBlank() &&
-
-                store.getCategory() != null &&
-
-                store.getLogoUrl() != null &&
-                !store.getLogoUrl().isBlank() &&
-
-                store.getCoverImageUrl() != null &&
-                !store.getCoverImageUrl().isBlank() &&
-
-                store.hasAllGalleryImages();
-
-        if (!detailsComplete) {
+        // Logo and cover are mandatory.
+        // Gallery images are optional.
+        if (!store.isStoreDetailsComplete()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Please complete all required store details and upload all required images."
+                    "Please complete all required store details and upload your store logo and cover image."
             );
         }
 
-        // Complete store without admin approval
-        store.setStatus(StoreStatus.COMPLETED);
+        // Complete only basic setup.
+        store.setBasicSetupCompleted(true);
 
-        Store completedStore = storeRepository.save(store);
+        // Keep status BUILDING.
+        // Publishing happens after category modules are completed.
+        Store savedStore = storeRepository.save(store);
+
+        // Automatically initialize category modules for this store.
+        storeModuleService.getStoreModules(
+                savedStore.getId(),
+                authentication
+        );
 
         return convertToResponse(
-                completedStore,
-                "Congratulations! Your store is now completed and publicly visible."
+                savedStore,
+                "Basic setup completed successfully. Your store modules are ready."
         );
     }
 
@@ -304,33 +380,45 @@ public class StoreService {
     // CONVERT STORE ENTITY TO RESPONSE
     // ==========================================
 
-    private StoreResponse convertToResponse(
-            Store store,
-            String message) {
 
-        return new StoreResponse(
-                store.getId(),
-                store.getStoreName(),
-                store.getDescription(),
-                store.getPhoneNumber(),
-                store.getAddress(),
-                store.getCity(),
-                store.getState(),
-                store.getPostalCode(),
-                store.getCountry(),
-                store.getCategory().getId(),
-                store.getCategory().getName(),
-                store.getLogoUrl(),
-                store.getCoverImageUrl(),
-                store.getStatus(),
-                store.getOwner().getId(),
-                store.getCreatedAt(),
-                message,
-                store.getLatitude(),
-                store.getLongitude(),
-                null
-        );
-    }
+	private StoreResponse convertToResponse(
+	        Store store,
+	        String message) {
+	
+	    return new StoreResponse(
+	            store.getId(),
+	            store.getPublicId(),
+	            store.getStoreName(),
+	            store.getDescription(),
+	            store.getPhoneNumber(),
+	            store.getAddress(),
+	            store.getCity(),
+	            store.getState(),
+	            store.getPostalCode(),
+	            store.getCountry(),
+	            store.getCategory().getId(),
+	            store.getCategory().getName(),
+	            store.getLogoUrl(),
+	            store.getCoverImageUrl(),
+	            store.getStatus(),
+	            store.isBasicSetupCompleted(),
+	            store.getOwner().getId(),
+	            store.getOwner().getName(),
+	            store.getOwner().getEmail(),
+	            store.getOwner().getPublicId(),
+	            store.getCreatedAt(),
+	            message,
+	            store.getLatitude(),
+	            store.getLongitude(),
+	            null,
+	            store.getStoreEmail(),
+	            store.getImage1Url(),
+	            store.getImage2Url(),
+	            store.getImage3Url(),
+	            store.getImage4Url()
+	    );
+	}
+
 
     // ==========================================
     // UPLOAD STORE IMAGES
@@ -357,21 +445,7 @@ public class StoreService {
             );
         }
 
-        // Validate image type
-        if (!List.of(
-                "logo",
-                "cover",
-                "image1",
-                "image2",
-                "image3",
-                "image4"
-        ).contains(imageType)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid image type."
-            );
-        }
+        validateImageType(imageType);
 
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(
@@ -388,6 +462,7 @@ public class StoreService {
                     );
 
             String imageUrl = uploaded.get("url");
+            String publicId = uploaded.get("publicId");
 
             if (imageUrl == null || imageUrl.isBlank()) {
                 throw new ResponseStatusException(
@@ -396,43 +471,209 @@ public class StoreService {
                 );
             }
 
-            switch (imageType) {
+            // Keep the previous Cloudinary public ID for cleanup.
+            String oldPublicId = getImagePublicId(store, imageType);
 
-                case "logo" ->
-                        store.setLogoUrl(imageUrl);
-
-                case "cover" ->
-                        store.setCoverImageUrl(imageUrl);
-
-                case "image1" ->
-                        store.setImage1Url(imageUrl);
-
-                case "image2" ->
-                        store.setImage2Url(imageUrl);
-
-                case "image3" ->
-                        store.setImage3Url(imageUrl);
-
-                case "image4" ->
-                        store.setImage4Url(imageUrl);
-            }
+            // Update image URL and public ID.
+            setImageData(store, imageType, imageUrl, publicId);
 
             storeRepository.save(store);
+
+            // Delete the previous image only after DB commit.
+            if (oldPublicId != null &&
+                    !oldPublicId.isBlank() &&
+                    !oldPublicId.equals(publicId)) {
+
+                deleteCloudinaryImageAfterCommit(oldPublicId);
+            }
 
             return new StoreImageUploadResponse(
                     storeId,
                     imageType,
                     imageUrl,
-                    uploaded.get("publicId"),
+                    publicId,
                     "Image uploaded successfully."
             );
 
         } catch (IOException e) {
+            log.error("Store image upload failed.", e);
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Image upload failed."
             );
         }
+    }
+
+    // ==========================================
+    // DELETE STORE IMAGE
+    // ==========================================
+
+    @Transactional
+    public Map<String, String> deleteStoreImage(
+            Long storeId,
+            String imageType,
+            Authentication authentication) {
+
+        AppUser owner = getAuthenticatedOwner(authentication);
+
+        Store store = storeRepository.findByIdAndOwner_Id(
+                storeId,
+                owner.getId()
+        );
+
+        if (store == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Store not found."
+            );
+        }
+
+        validateImageType(imageType);
+
+        String oldPublicId = getImagePublicId(store, imageType);
+
+        // Clear image URL and public ID from database.
+        setImageData(store, imageType, null, null);
+
+        storeRepository.save(store);
+
+        // Remove Cloudinary image after DB commit.
+        if (oldPublicId != null && !oldPublicId.isBlank()) {
+            deleteCloudinaryImageAfterCommit(oldPublicId);
+        }
+
+        return Map.of(
+                "message",
+                "Image removed successfully."
+        );
+    }
+
+    // ==========================================
+    // VALIDATE IMAGE TYPE
+    // ==========================================
+
+    private void validateImageType(String imageType) {
+
+        if (imageType == null || !List.of(
+                "logo",
+                "cover",
+                "image1",
+                "image2",
+                "image3",
+                "image4"
+        ).contains(imageType)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid image type."
+            );
+        }
+    }
+
+    // ==========================================
+    // GET IMAGE PUBLIC ID
+    // ==========================================
+
+    private String getImagePublicId(
+            Store store,
+            String imageType) {
+
+        return switch (imageType) {
+            case "logo" -> store.getLogoPublicId();
+            case "cover" -> store.getCoverImagePublicId();
+            case "image1" -> store.getImage1PublicId();
+            case "image2" -> store.getImage2PublicId();
+            case "image3" -> store.getImage3PublicId();
+            case "image4" -> store.getImage4PublicId();
+
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid image type."
+            );
+        };
+    }
+
+    // ==========================================
+    // SET IMAGE URL AND PUBLIC ID
+    // ==========================================
+
+    private void setImageData(
+            Store store,
+            String imageType,
+            String imageUrl,
+            String publicId) {
+
+        switch (imageType) {
+
+            case "logo" -> {
+                store.setLogoUrl(imageUrl);
+                store.setLogoPublicId(publicId);
+            }
+
+            case "cover" -> {
+                store.setCoverImageUrl(imageUrl);
+                store.setCoverImagePublicId(publicId);
+            }
+
+            case "image1" -> {
+                store.setImage1Url(imageUrl);
+                store.setImage1PublicId(publicId);
+            }
+
+            case "image2" -> {
+                store.setImage2Url(imageUrl);
+                store.setImage2PublicId(publicId);
+            }
+
+            case "image3" -> {
+                store.setImage3Url(imageUrl);
+                store.setImage3PublicId(publicId);
+            }
+
+            case "image4" -> {
+                store.setImage4Url(imageUrl);
+                store.setImage4PublicId(publicId);
+            }
+
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid image type."
+            );
+        }
+    }
+
+    // ==========================================
+    // DELETE OLD CLOUDINARY IMAGE AFTER DB COMMIT
+    // ==========================================
+
+    private void deleteCloudinaryImageAfterCommit(String publicId) {
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            log.warn(
+                    "No active transaction synchronization. Cloudinary cleanup skipped for {}",
+                    publicId
+            );
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            cloudinaryService.deleteImage(publicId);
+
+                        } catch (Exception e) {
+                            log.error(
+                                    "Unable to delete old Cloudinary image: {}",
+                                    publicId,
+                                    e
+                            );
+                        }
+                    }
+                }
+        );
     }
 }

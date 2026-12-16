@@ -32,7 +32,7 @@ function AdminCustomers() {
 
   // AUTHENTICATION HEADERS
   const getHeaders = () => {
-    const token = localStorage.getItem("citymart_token");
+    const token = sessionStorage.getItem("citymart_token");
 
     return {
       "Content-Type": "application/json",
@@ -50,7 +50,8 @@ function AdminCustomers() {
         `${API_URL}/admin/customers`,
         {
           method: "GET",
-          headers: getHeaders()
+          headers: getHeaders(),
+          credentials: "include"
         }
       );
 
@@ -64,7 +65,6 @@ function AdminCustomers() {
 
       const data = await response.json();
 
-      // DEBUG: CHECK BACKEND RESPONSE
       console.log("CUSTOMER API RESPONSE:", data);
 
       if (Array.isArray(data)) {
@@ -78,6 +78,7 @@ function AdminCustomers() {
       }
 
       setCustomers(Array.isArray(data) ? data : []);
+
     } catch (err) {
       console.error("Customer loading error:", err);
       setError(err.message || "Something went wrong.");
@@ -118,7 +119,8 @@ function AdminCustomers() {
         `${API_URL}/admin/customers/${customerId}`,
         {
           method: "GET",
-          headers: getHeaders()
+          headers: getHeaders(),
+          credentials: "include"
         }
       );
 
@@ -128,10 +130,10 @@ function AdminCustomers() {
 
       const data = await response.json();
 
-      // DEBUG: CHECK CUSTOMER DETAILS RESPONSE
       console.log("CUSTOMER DETAILS API RESPONSE:", data);
 
       setSelectedCustomer(data);
+
     } catch (err) {
       console.error("Customer details error:", err);
       setDetailsError(err.message || "Something went wrong.");

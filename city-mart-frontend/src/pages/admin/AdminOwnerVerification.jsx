@@ -37,13 +37,25 @@ function AdminOwnerVerification() {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  const token = localStorage.getItem("citymart_token");
+  // AUTHENTICATION HEADERS
+  const getHeaders = (includeContentType = true) => {
+    const token = sessionStorage.getItem("citymart_token");
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json"
+    if (!token) {
+      throw new Error(
+        "Authentication token not found. Please log in again."
+      );
+    }
+
+    return {
+      Authorization: `Bearer ${token}`,
+      ...(includeContentType && {
+        "Content-Type": "application/json"
+      })
+    };
   };
 
+  // LOAD APPLICATIONS
   const loadApplications = async () => {
     try {
       setLoading(true);
@@ -51,7 +63,10 @@ function AdminOwnerVerification() {
 
       const response = await fetch(
         `${API_URL}/admin/shop-owner-verifications/pending`,
-        { headers }
+        {
+          headers: getHeaders(),
+          credentials: "include"
+        }
       );
 
       if (!response.ok) {
@@ -60,6 +75,7 @@ function AdminOwnerVerification() {
 
       const data = await response.json();
       setApplications(Array.isArray(data) ? data : []);
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -71,6 +87,7 @@ function AdminOwnerVerification() {
     loadApplications();
   }, []);
 
+  // SEARCH APPLICATIONS BY NAME, CONTACT, OWNER ID OR PUBLIC ID
   const filteredApplications = applications.filter((owner) => {
     const query = search.toLowerCase().trim();
 
@@ -78,17 +95,22 @@ function AdminOwnerVerification() {
       (owner.name || "").toLowerCase().includes(query) ||
       (owner.email || "").toLowerCase().includes(query) ||
       (owner.phoneNumber || "").toLowerCase().includes(query) ||
-      String(owner.userId || "").includes(query)
+      String(owner.userId || "").toLowerCase().includes(query) ||
+      (owner.publicId || "").toLowerCase().includes(query)
     );
   });
 
+  // OPEN OWNER DETAILS
   const openDetails = async (userId) => {
     try {
       setError("");
 
       const response = await fetch(
         `${API_URL}/admin/shop-owner-verifications/${userId}`,
-        { headers }
+        {
+          headers: getHeaders(),
+          credentials: "include"
+        }
       );
 
       if (!response.ok) {
@@ -101,11 +123,13 @@ function AdminOwnerVerification() {
       setShowDetails(true);
       setDocumentUrl("");
       setDocumentType("");
+
     } catch (err) {
       setError(err.message);
     }
   };
 
+  // CLOSE DETAILS
   const closeDetails = () => {
     if (documentUrl) {
       URL.revokeObjectURL(documentUrl);
@@ -117,6 +141,7 @@ function AdminOwnerVerification() {
     setShowDetails(false);
   };
 
+  // OPEN IDENTITY DOCUMENT
   const openDocument = async () => {
     if (!selectedOwner) return;
 
@@ -131,9 +156,8 @@ function AdminOwnerVerification() {
       const response = await fetch(
         `${API_URL}/admin/shop-owner-verifications/${selectedOwner.userId}/document`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          headers: getHeaders(false),
+          credentials: "include"
         }
       );
 
@@ -146,6 +170,7 @@ function AdminOwnerVerification() {
 
       setDocumentUrl(url);
       setDocumentType(blob.type || "");
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -153,6 +178,7 @@ function AdminOwnerVerification() {
     }
   };
 
+  // APPROVE OWNER
   const approveOwner = async () => {
     if (!selectedOwner) return;
 
@@ -168,7 +194,8 @@ function AdminOwnerVerification() {
         `${API_URL}/admin/shop-owner-verifications/${selectedOwner.userId}/approve`,
         {
           method: "PUT",
-          headers
+          headers: getHeaders(),
+          credentials: "include"
         }
       );
 
@@ -180,6 +207,7 @@ function AdminOwnerVerification() {
       await loadApplications();
 
       window.alert("Owner verification approved successfully.");
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -187,6 +215,7 @@ function AdminOwnerVerification() {
     }
   };
 
+  // REJECT OWNER
   const rejectOwner = async () => {
     if (!selectedOwner) return;
 
@@ -205,7 +234,8 @@ function AdminOwnerVerification() {
         `${API_URL}/admin/shop-owner-verifications/${selectedOwner.userId}/reject`,
         {
           method: "PUT",
-          headers,
+          headers: getHeaders(),
+          credentials: "include",
           body: JSON.stringify({ reason })
         }
       );
@@ -221,6 +251,7 @@ function AdminOwnerVerification() {
       await loadApplications();
 
       window.alert("Owner verification rejected successfully.");
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -228,6 +259,7 @@ function AdminOwnerVerification() {
     }
   };
 
+  // FORMAT DATE
   const formatDate = (date) => {
     if (!date) return "Not available";
 
@@ -274,7 +306,7 @@ function AdminOwnerVerification() {
         <div className="aov-search">
           <Search size={19} />
           <input
-            placeholder="Search by name, email, phone or ID..."
+            placeholder="Search by name, email, phone, Owner ID or Public ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -321,7 +353,10 @@ function AdminOwnerVerification() {
                   <td>
                     <div className="aov-owner">
                       {owner.profileImageUrl ? (
-                        <img src={owner.profileImageUrl} alt={owner.name} />
+                        <img
+                          src={owner.profileImageUrl}
+                          alt={owner.name}
+                        />
                       ) : (
                         <div className="aov-avatar">
                           <User size={19} />
@@ -330,14 +365,20 @@ function AdminOwnerVerification() {
 
                       <div>
                         <strong>{owner.name}</strong>
-                        <small>ID: {owner.userId}</small>
+                        <small>Owner ID: {owner.userId}</small>
+                        <small>
+                          Public ID: {owner.publicId || "Not available"}
+                        </small>
                       </div>
                     </div>
                   </td>
 
                   <td>
                     <div className="aov-contact">
-                      <span><Mail size={14} />{owner.email}</span>
+                      <span>
+                        <Mail size={14} />
+                        {owner.email}
+                      </span>
                       <span>
                         <Phone size={14} />
                         {owner.phoneNumber || "Not provided"}
@@ -411,7 +452,15 @@ function AdminOwnerVerification() {
 
                 <div>
                   <h3>{selectedOwner.name}</h3>
-                  <p>Owner ID: {selectedOwner.userId}</p>
+
+                  <p>
+                    Owner ID: {selectedOwner.userId}
+                  </p>
+
+                  <p>
+                    Public ID: {selectedOwner.publicId || "Not available"}
+                  </p>
+
                   <span className="aov-status">
                     {selectedOwner.verificationStatus}
                   </span>
@@ -419,9 +468,13 @@ function AdminOwnerVerification() {
               </div>
 
               <div className="aov-details-grid">
+
                 <div>
                   <label>Email Address</label>
-                  <p><Mail size={15} />{selectedOwner.email}</p>
+                  <p>
+                    <Mail size={15} />
+                    {selectedOwner.email}
+                  </p>
                 </div>
 
                 <div>
@@ -455,6 +508,7 @@ function AdminOwnerVerification() {
                   <label>Submitted At</label>
                   <p>{formatDate(selectedOwner.submittedAt)}</p>
                 </div>
+
               </div>
 
               <div className="aov-document-section">
@@ -474,7 +528,10 @@ function AdminOwnerVerification() {
                     disabled={documentLoading}
                   >
                     {documentLoading ? (
-                      <LoaderCircle size={17} className="aov-spinner" />
+                      <LoaderCircle
+                        size={17}
+                        className="aov-spinner"
+                      />
                     ) : (
                       <Eye size={17} />
                     )}
@@ -491,9 +548,16 @@ function AdminOwnerVerification() {
                       title="Identity document"
                     />
                   ) : documentType.startsWith("image/") ? (
-                    <img src={documentUrl} alt="Identity document" />
+                    <img
+                      src={documentUrl}
+                      alt="Identity document"
+                    />
                   ) : (
-                    <a href={documentUrl} target="_blank" rel="noreferrer">
+                    <a
+                      href={documentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       Open document
                     </a>
                   )}
@@ -520,7 +584,10 @@ function AdminOwnerVerification() {
                 disabled={actionLoading}
               >
                 {actionLoading ? (
-                  <LoaderCircle size={17} className="aov-spinner" />
+                  <LoaderCircle
+                    size={17}
+                    className="aov-spinner"
+                  />
                 ) : (
                   <CheckCircle size={17} />
                 )}

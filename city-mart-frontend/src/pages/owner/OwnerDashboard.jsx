@@ -9,10 +9,11 @@ import {
   Plus,
   Building2,
   CheckCircle,
-  LayoutDashboard,
   MapPin,
   Pencil,
-  ShieldCheck
+  ShieldCheck,
+  Copy,
+  Check
 } from "lucide-react";
 
 import "./OwnerDashboard.css";
@@ -33,11 +34,12 @@ function OwnerDashboard() {
   const [slotError, setSlotError] = useState("");
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const [copiedStoreId, setCopiedStoreId] = useState("");
 
   // Fetch stores and slots from backend
   useEffect(() => {
     const fetchDashboardData = async () => {
-      const token = localStorage.getItem("citymart_token");
+      const token = sessionStorage.getItem("citymart_token");
 
       if (!token) {
         navigate("/login", { replace: true });
@@ -58,7 +60,8 @@ function OwnerDashboard() {
           `${API_URL}/shop-owner/stores/my`,
           {
             method: "GET",
-            headers
+            headers,
+            credentials: "include"
           }
         );
 
@@ -79,7 +82,6 @@ function OwnerDashboard() {
         }
 
         setStores(data);
-
       } catch (error) {
         console.error("Store loading error:", error);
         setStoreError(error.message || "Unable to load stores.");
@@ -96,7 +98,8 @@ function OwnerDashboard() {
           `${API_URL}/shop-owner/slots/my`,
           {
             method: "GET",
-            headers
+            headers,
+            credentials: "include"
           }
         );
 
@@ -117,7 +120,6 @@ function OwnerDashboard() {
         }
 
         setSlots(data);
-
       } catch (error) {
         console.error("Slot loading error:", error);
         setSlotError(error.message || "Unable to load slots.");
@@ -132,6 +134,22 @@ function OwnerDashboard() {
   // Retry dashboard requests
   const handleRetry = () => {
     setRefreshKey(prev => prev + 1);
+  };
+
+  // Copy Store Public ID
+  const handleCopyStoreId = async (publicId) => {
+    if (!publicId) return;
+
+    try {
+      await navigator.clipboard.writeText(publicId);
+      setCopiedStoreId(publicId);
+
+      setTimeout(() => {
+        setCopiedStoreId("");
+      }, 2000);
+    } catch (error) {
+      console.error("Unable to copy Store Public ID:", error);
+    }
   };
 
   // Store statistics
@@ -154,15 +172,38 @@ function OwnerDashboard() {
     slot => slot.status === "USED"
   ).length;
 
-  // Calculate store completion
+  // Calculate basic store setup completion
   const getCompletion = (store) => {
-    if (store.status === "COMPLETED") {
+    if (
+      store.status === "COMPLETED" ||
+      store.basicSetupCompleted === true
+    ) {
       return 100;
     }
 
-    return Math.min(
-      100,
-      Math.max(0, Number(store.completion) || 0)
+    const requiredFields = [
+      store.storeName,
+      store.description,
+      store.phoneNumber,
+      store.address,
+      store.city,
+      store.state,
+      store.postalCode,
+      store.country,
+      store.categoryId || store.category?.id,
+      store.logoUrl,
+      store.coverImageUrl
+    ];
+
+    const completedFields = requiredFields.filter(
+      value =>
+        value !== null &&
+        value !== undefined &&
+        String(value).trim() !== ""
+    ).length;
+
+    return Math.round(
+      (completedFields / requiredFields.length) * 100
     );
   };
 
@@ -247,8 +288,7 @@ function OwnerDashboard() {
       {/* Loading and Error Messages */}
       {storeError && (
         <p className="slot-error-message">
-          Store Error: {storeError}
-          {" "}
+          Store Error: {storeError}{" "}
           <button type="button" onClick={handleRetry}>
             Retry
           </button>
@@ -257,8 +297,7 @@ function OwnerDashboard() {
 
       {slotError && (
         <p className="slot-error-message">
-          Slot Error: {slotError}
-          {" "}
+          Slot Error: {slotError}{" "}
           <button type="button" onClick={handleRetry}>
             Retry
           </button>
@@ -352,6 +391,36 @@ function OwnerDashboard() {
 
                       <h3>{store.storeName}</h3>
 
+                      {/* Store Public ID */}
+                      <div className="owner-store-public-id">
+                        <span>
+                          Store ID: <strong>{store.storePublicId || "Not available"}</strong>
+                        </span>
+
+                        {store.storePublicId && (
+                          <button
+                            type="button"
+                            className="copy-store-id-btn"
+                            onClick={() =>
+                              handleCopyStoreId(store.storePublicId)
+                            }
+                            title="Copy Store Public ID"
+                          >
+                            {copiedStoreId === store.storePublicId ? (
+                              <>
+                                <Check size={15} />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy size={15} />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+
                       <p className="owner-store-location">
                         <MapPin size={15} />
                         {store.city}, {store.state}
@@ -365,7 +434,7 @@ function OwnerDashboard() {
                       <div className="owner-store-progress">
 
                         <div className="owner-store-progress-info">
-                          <span>Profile Completion</span>
+                          <span>Shop Profile Completion</span>
                           <strong>{completion}%</strong>
                         </div>
 
@@ -482,18 +551,6 @@ function OwnerDashboard() {
             <Image size={20} />
             <span>Manage Posters</span>
           </Link>
-
-          <div className="dashboard-tip">
-            <LayoutDashboard size={22} />
-
-            <h3>Grow Your Business</h3>
-
-            <p>
-              Complete your store details, upload your logo,
-              cover image and gallery images. Once your store
-              is completed, it will become publicly visible on City Mart.
-            </p>
-          </div>
 
         </aside>
 

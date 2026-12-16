@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+
 import {
   ArrowLeft,
   Store,
@@ -8,8 +9,15 @@ import {
   MapPin,
   Phone,
   FileText,
-  LoaderCircle
+  LoaderCircle,
+  ImagePlus,
+  Upload,
+  CheckCircle,
+  X,
+  Copy,
+  Check
 } from "lucide-react";
+
 import "./ManageStore.css";
 
 const API_URL = "http://localhost:8080/api";
@@ -18,6 +26,7 @@ const emptyStore = {
   storeName: "",
   description: "",
   phoneNumber: "",
+  storeEmail: "",
   address: "",
   city: "",
   state: "",
@@ -26,73 +35,195 @@ const emptyStore = {
   categoryId: ""
 };
 
+const emptyImages = {
+  logo: "",
+  cover: "",
+  image1: "",
+  image2: "",
+  image3: "",
+  image4: ""
+};
+
+const imageTypes = [
+  { key: "logo", label: "Store Logo", required: true },
+  { key: "cover", label: "Cover Image", required: true },
+  { key: "image1", label: "Gallery Image 1", required: false },
+  { key: "image2", label: "Gallery Image 2", required: false },
+  { key: "image3", label: "Gallery Image 3", required: false },
+  { key: "image4", label: "Gallery Image 4", required: false }
+];
+
 function ManageStore() {
   const { storeId } = useParams();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState(emptyStore);
+  const [images, setImages] = useState(emptyImages);
+  const [categories, setCategories] = useState([]);
+
+  const [storePublicId, setStorePublicId] = useState("");
+  const [copied, setCopied] = useState(false);
+
   const [loading, setLoading] = useState(true);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState("");
+  const [deleting, setDeleting] = useState("");
+  const [finishing, setFinishing] = useState(false);
+
   const [error, setError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const token = sessionStorage.getItem("citymart_token");
+
   useEffect(() => {
-    const token = localStorage.getItem("citymart_token");
-
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-
-    if (!storeId) {
-      setError("Store ID is missing. Please open a shop from your dashboard.");
-      setLoading(false);
-      return;
-    }
-
-    const fetchStore = async () => {
-      try {
-        const response = await fetch(
-          `${API_URL}/shop-owner/stores/${storeId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        );
-
-        if (response.status === 401 || response.status === 403) {
-          navigate("/login");
-          return;
-        }
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to load shop details.");
-        }
-
-        setFormData({
-          storeName: data.storeName || "",
-          description: data.description || "",
-          phoneNumber: data.phoneNumber || "",
-          address: data.address || "",
-          city: data.city || "",
-          state: data.state || "",
-          postalCode: data.postalCode || "",
-          country: data.country || "India",
-          categoryId: data.categoryId ?? ""
-        });
-      } catch (err) {
-        setError(err.message || "Something went wrong while loading the shop.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchStore();
-  }, [storeId, navigate]);
+    fetchCategories();
+  }, [storeId]);
 
+  const getErrorMessage = async (response) => {
+    try {
+      const data = await response.json();
+      return data.message || data.error || "Something went wrong.";
+    } catch {
+      return "Something went wrong. Please try again.";
+    }
+  };
+
+  // Clear only this tab's session.
+  const handleUnauthorized = () => {
+    sessionStorage.removeItem("citymart_token");
+    sessionStorage.removeItem("citymart_user");
+
+    window.dispatchEvent(
+      new Event("citymart-auth-changed")
+    );
+
+    navigate("/login", { replace: true });
+  };
+
+  // Show error and automatically scroll to the top
+  const showErrorAndScroll = (message) => {
+    setError(message);
+    setSuccess("");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  };
+
+  // Copy Store Public ID
+  const handleCopyStoreId = async () => {
+    if (!storePublicId) return;
+
+    try {
+      await navigator.clipboard.writeText(storePublicId);
+      setCopied(true);
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+
+    } catch (error) {
+      console.error("Unable to copy Store Public ID:", error);
+      showErrorAndScroll("Unable to copy Store Public ID.");
+    }
+  };
+
+  // Fetch Store Details
+  const fetchStore = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      if (!token) {
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      const response = await fetch(
+        `${API_URL}/shop-owner/stores/${storeId}`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorized();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      const data = await response.json();
+
+      // Store Public ID - Read Only
+      setStorePublicId(data.storePublicId || "");
+
+      setFormData({
+        storeName: data.storeName || "",
+        description: data.description || "",
+        phoneNumber: data.phoneNumber || "",
+        storeEmail: data.storeEmail || "",
+        address: data.address || "",
+        city: data.city || "",
+        state: data.state || "",
+        postalCode: data.postalCode || "",
+        country: data.country || "India",
+        categoryId: data.categoryId ? String(data.categoryId) : ""
+      });
+
+      setImages({
+        logo: data.logoUrl || "",
+        cover: data.coverImageUrl || "",
+        image1: data.image1Url || "",
+        image2: data.image2Url || "",
+        image3: data.image3Url || "",
+        image4: data.image4Url || ""
+      });
+
+    } catch (err) {
+      setError(err.message || "Unable to load store details.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch Categories
+  const fetchCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      setCategoryError("");
+
+      const response = await fetch(`${API_URL}/categories`);
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      const data = await response.json();
+
+      setCategories(Array.isArray(data) ? data : []);
+
+    } catch (err) {
+      setCategoryError(
+        err.message || "Unable to load categories."
+      );
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  // Handle Form Changes
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -100,69 +231,332 @@ function ManageStore() {
       ...previous,
       [name]: value
     }));
+
+    setError("");
+    setSuccess("");
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  // Validate Store Details
+  const validateStoreDetails = () => {
+    const requiredFields = [
+      ["storeName", "Store name"],
+      ["description", "Description"],
+      ["phoneNumber", "Phone number"],
+      ["address", "Address"],
+      ["city", "City"],
+      ["state", "State"],
+      ["postalCode", "Postal code"],
+      ["country", "Country"],
+      ["categoryId", "Category"]
+    ];
 
-    const token = localStorage.getItem("citymart_token");
+    for (const [field, label] of requiredFields) {
+      if (!String(formData[field] || "").trim()) {
+        setError(`${label} is required.`);
+        return false;
+      }
+    }
 
-    if (!token) {
-      navigate("/login");
+    if (
+      !Number.isInteger(Number(formData.categoryId)) ||
+      Number(formData.categoryId) <= 0
+    ) {
+      setError("Please select a valid category.");
+      return false;
+    }
+
+    if (formData.storeEmail.trim()) {
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      if (!emailPattern.test(formData.storeEmail.trim())) {
+        setError("Please enter a valid store email address.");
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  // Build Store Update Request
+  // Public ID is intentionally excluded.
+  const buildStoreRequest = () => ({
+    storeName: formData.storeName.trim(),
+    description: formData.description.trim(),
+    phoneNumber: formData.phoneNumber.trim(),
+    storeEmail: formData.storeEmail.trim() || null,
+    address: formData.address.trim(),
+    city: formData.city.trim(),
+    state: formData.state.trim(),
+    postalCode: formData.postalCode.trim(),
+    country: formData.country.trim(),
+    categoryId: Number(formData.categoryId)
+  });
+
+  // Save Store Details API
+  const saveStoreDetails = async () => {
+    const response = await fetch(
+      `${API_URL}/shop-owner/stores/${storeId}`,
+      {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(buildStoreRequest())
+      }
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      handleUnauthorized();
+      throw new Error("Your session has expired. Please log in again.");
+    }
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    return response.json();
+  };
+
+  // Save Changes
+  const handleSave = async () => {
+    if (!validateStoreDetails()) {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
       return;
     }
 
-    setSaving(true);
-    setError("");
-    setSuccess("");
-
     try {
-      const requestBody = {
-        ...formData,
-        categoryId: formData.categoryId
-          ? Number(formData.categoryId)
-          : null
-      };
+      setSaving(true);
+      setError("");
+      setSuccess("");
 
-      const response = await fetch(
-        `${API_URL}/shop-owner/stores/${storeId}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify(requestBody)
-        }
+      const data = await saveStoreDetails();
+
+      setSuccess(
+        data.message || "Store details updated successfully."
       );
 
-      const data = await response.json().catch(() => ({}));
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
 
-      if (response.status === 401 || response.status === 403) {
-        navigate("/login");
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to update shop details."
-        );
-      }
-
-      setSuccess("Shop details updated successfully.");
-      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      setError(err.message || "Something went wrong while saving.");
+      showErrorAndScroll(
+        err.message || "Unable to save store details."
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  // Upload Store Images
+  const handleImageUpload = async (imageType, file) => {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      showErrorAndScroll("Please select a valid image file.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showErrorAndScroll("Image size must not exceed 5 MB.");
+      return;
+    }
+
+    try {
+      setUploading(imageType);
+      setError("");
+      setSuccess("");
+
+      const uploadData = new FormData();
+      uploadData.append("imageType", imageType);
+      uploadData.append("file", file);
+
+      const response = await fetch(
+        `${API_URL}/shop-owner/stores/${storeId}/images`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: uploadData
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorized();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      const data = await response.json();
+
+      setImages((previous) => ({
+        ...previous,
+        [imageType]: data.imageUrl
+      }));
+
+      setSuccess(
+        `${imageType === "logo" ? "Logo" :
+          imageType === "cover" ? "Cover image" :
+          "Gallery image"} uploaded successfully.`
+      );
+
+    } catch (err) {
+      showErrorAndScroll(err.message || "Image upload failed.");
+    } finally {
+      setUploading("");
+    }
+  };
+
+  // Remove Store Images
+  const handleDeleteImage = async (imageType) => {
+    if (!images[imageType]) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to remove this ${
+        imageType === "logo"
+          ? "store logo"
+          : imageType === "cover"
+            ? "cover image"
+            : "gallery image"
+      }?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeleting(imageType);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(
+        `${API_URL}/shop-owner/stores/${storeId}/images/${imageType}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorized();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      setImages((previous) => ({
+        ...previous,
+        [imageType]: ""
+      }));
+
+      setSuccess("Image removed successfully.");
+
+    } catch (err) {
+      showErrorAndScroll(err.message || "Unable to remove image.");
+    } finally {
+      setDeleting("");
+    }
+  };
+
+  // Finish Basic Store Setup
+  const handleFinishSetup = async () => {
+    if (!validateStoreDetails()) {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+      return;
+    }
+
+    if (!images.logo) {
+      showErrorAndScroll(
+        "Please upload your store logo before finishing setup."
+      );
+      return;
+    }
+
+    if (!images.cover) {
+      showErrorAndScroll(
+        "Please upload your cover image before finishing setup."
+      );
+      return;
+    }
+
+    try {
+      setFinishing(true);
+      setError("");
+      setSuccess("");
+
+      await saveStoreDetails();
+
+      const response = await fetch(
+        `${API_URL}/shop-owner/stores/${storeId}/complete`,
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        }
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        handleUnauthorized();
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(await getErrorMessage(response));
+      }
+
+      const data = await response.json();
+
+      navigate("/shop-owner/dashboard", {
+        state: {
+          basicSetupCompleted: true,
+          storeId: Number(storeId),
+          message: data.message
+        }
+      });
+
+    } catch (err) {
+      showErrorAndScroll(
+        err.message || "Unable to finish setup."
+      );
+    } finally {
+      setFinishing(false);
+    }
+  };
+
+  const actionsDisabled =
+    saving ||
+    finishing ||
+    Boolean(uploading) ||
+    Boolean(deleting);
+
   if (loading) {
     return (
       <div className="manage-store-loading">
-        <LoaderCircle className="manage-store-spinner" size={32} />
-        <p>Loading shop details...</p>
+        <LoaderCircle
+          size={32}
+          className="manage-store-spinner"
+        />
+        <p>Loading store details...</p>
       </div>
     );
   }
@@ -171,28 +565,39 @@ function ManageStore() {
     <div className="manage-store-page">
       <div className="manage-store-container">
 
+        {/* Back Button */}
         <Link
           to="/shop-owner/dashboard"
           className="manage-store-back"
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={17} />
           Back to Dashboard
         </Link>
 
+        {/* Heading */}
         <div className="manage-store-heading">
           <div>
-            <h1>Manage Shop</h1>
-            <p>Update the information of your registered shop.</p>
+            <h1>Manage Store</h1>
+            <p>
+              Update your store information and complete its basic setup.
+            </p>
           </div>
 
           <div className="manage-store-heading-icon">
-            <Store size={25} />
+            <Store size={27} />
           </div>
         </div>
 
+        {/* Messages */}
         {error && (
           <div className="manage-store-alert manage-store-error">
             {error}
+          </div>
+        )}
+
+        {categoryError && (
+          <div className="manage-store-alert manage-store-error">
+            {categoryError}
           </div>
         )}
 
@@ -202,57 +607,109 @@ function ManageStore() {
           </div>
         )}
 
-        <form className="manage-store-card" onSubmit={handleSubmit}>
+        {/* STORE INFORMATION */}
+        <div className="manage-store-card">
 
           <div className="manage-store-section-title">
-            <Store size={20} />
+            <Store size={23} />
             <div>
-              <h2>Basic Shop Information</h2>
-              <p>Tell customers about your shop.</p>
+              <h2>Store Information</h2>
+              <p>Enter the basic information about your store.</p>
             </div>
+          </div>
+
+          {/* Store Public ID - Read Only */}
+          <div className="manage-store-field manage-store-full manage-store-public-id-section">
+            <label htmlFor="storePublicId">Store Public ID</label>
+
+            <div className="manage-store-public-id-wrapper">
+              <input
+                id="storePublicId"
+                type="text"
+                value={storePublicId || "Not available"}
+                readOnly
+                className="manage-store-public-id-input"
+              />
+
+              <button
+                type="button"
+                className="manage-store-copy-id-btn"
+                onClick={handleCopyStoreId}
+                disabled={!storePublicId}
+              >
+                {copied ? (
+                  <>
+                    <Check size={16} />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy size={16} />
+                    Copy ID
+                  </>
+                )}
+              </button>
+            </div>
+
+            <small>
+              This is your permanent Store Public ID. It cannot be changed.
+            </small>
           </div>
 
           <div className="manage-store-grid">
 
             <div className="manage-store-field">
-              <label htmlFor="storeName">Shop Name *</label>
+              <label htmlFor="storeName">Store Name *</label>
               <input
                 id="storeName"
                 name="storeName"
-                type="text"
                 value={formData.storeName}
                 onChange={handleChange}
-                placeholder="Enter shop name"
+                maxLength={150}
                 required
               />
             </div>
 
             <div className="manage-store-field">
-              <label htmlFor="categoryId">Category ID</label>
-              <input
+              <label htmlFor="categoryId">Store Category *</label>
+              <select
                 id="categoryId"
                 name="categoryId"
-                type="number"
-                min="1"
                 value={formData.categoryId}
                 onChange={handleChange}
-                placeholder="Enter category ID"
-              />
-              <small>
-                We'll replace this with a category dropdown after confirming
-                your category API response.
-              </small>
+                disabled={loadingCategories || categories.length === 0}
+                required
+              >
+                <option value="">
+                  {loadingCategories
+                    ? "Loading categories..."
+                    : "Select a category"}
+                </option>
+
+                {categories.map((category) => (
+                  <option
+                    key={category.id}
+                    value={category.id}
+                  >
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+
+              {categories.length === 0 && !loadingCategories && (
+                <small>No categories are currently available.</small>
+              )}
             </div>
 
             <div className="manage-store-field manage-store-full">
-              <label htmlFor="description">Shop Description</label>
+              <label htmlFor="description">Store Description *</label>
               <textarea
                 id="description"
                 name="description"
-                rows="4"
                 value={formData.description}
                 onChange={handleChange}
-                placeholder="Describe your shop and what you offer"
+                maxLength={1000}
+                required
               />
             </div>
 
@@ -260,131 +717,311 @@ function ManageStore() {
 
           <div className="manage-store-divider" />
 
+          {/* CONTACT INFORMATION */}
           <div className="manage-store-section-title">
-            <Phone size={20} />
+            <Phone size={22} />
             <div>
               <h2>Contact Information</h2>
-              <p>How customers can contact your shop.</p>
+              <p>Provide contact details for your customers.</p>
             </div>
           </div>
 
           <div className="manage-store-grid">
 
             <div className="manage-store-field">
-              <label htmlFor="phoneNumber">Phone Number</label>
+              <label htmlFor="phoneNumber">Contact Number *</label>
               <input
                 id="phoneNumber"
                 name="phoneNumber"
-                type="tel"
                 value={formData.phoneNumber}
                 onChange={handleChange}
-                placeholder="Enter contact number"
+                maxLength={20}
+                required
               />
+            </div>
+
+            <div className="manage-store-field">
+              <label htmlFor="storeEmail">Store Email ID</label>
+              <input
+                id="storeEmail"
+                name="storeEmail"
+                type="email"
+                value={formData.storeEmail}
+                onChange={handleChange}
+                maxLength={150}
+                placeholder="example@yourstore.com"
+              />
+              <small className="manage-store-optional">Optional</small>
             </div>
 
           </div>
 
           <div className="manage-store-divider" />
 
+          {/* STORE LOCATION */}
           <div className="manage-store-section-title">
-            <MapPin size={20} />
+            <MapPin size={22} />
             <div>
-              <h2>Shop Location</h2>
-              <p>Keep your shop address up to date.</p>
+              <h2>Store Location</h2>
+              <p>Enter your shop's address and location.</p>
             </div>
           </div>
 
           <div className="manage-store-grid">
 
             <div className="manage-store-field manage-store-full">
-              <label htmlFor="address">Full Address</label>
-              <textarea
+              <label htmlFor="address">Address *</label>
+              <input
                 id="address"
                 name="address"
-                rows="3"
                 value={formData.address}
                 onChange={handleChange}
-                placeholder="Building, street, area"
+                maxLength={255}
+                required
               />
             </div>
 
             <div className="manage-store-field">
-              <label htmlFor="city">City</label>
+              <label htmlFor="city">City *</label>
               <input
                 id="city"
                 name="city"
-                type="text"
                 value={formData.city}
                 onChange={handleChange}
-                placeholder="Enter city"
+                maxLength={100}
+                required
               />
             </div>
 
             <div className="manage-store-field">
-              <label htmlFor="state">State</label>
+              <label htmlFor="state">State *</label>
               <input
                 id="state"
                 name="state"
-                type="text"
                 value={formData.state}
                 onChange={handleChange}
-                placeholder="Enter state"
+                maxLength={100}
+                required
               />
             </div>
 
             <div className="manage-store-field">
-              <label htmlFor="postalCode">PIN Code</label>
+              <label htmlFor="postalCode">Postal Code *</label>
               <input
                 id="postalCode"
                 name="postalCode"
-                type="text"
                 value={formData.postalCode}
                 onChange={handleChange}
-                placeholder="Enter PIN code"
+                maxLength={15}
+                required
               />
             </div>
 
             <div className="manage-store-field">
-              <label htmlFor="country">Country</label>
+              <label htmlFor="country">Country *</label>
               <input
                 id="country"
                 name="country"
-                type="text"
                 value={formData.country}
                 onChange={handleChange}
+                maxLength={100}
+                required
               />
             </div>
 
           </div>
 
-          <div className="manage-store-actions">
-            <Link
-              to="/shop-owner/dashboard"
-              className="manage-store-cancel"
-            >
-              Cancel
-            </Link>
+        </div>
 
-            <button
-              type="submit"
-              className="manage-store-save"
-              disabled={saving}
-            >
-              {saving ? (
-                <>
-                  <LoaderCircle className="manage-store-spinner" size={18} />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save size={18} />
-                  Save Changes
-                </>
-              )}
-            </button>
+        {/* STORE IMAGES */}
+        <div className="manage-store-card manage-store-image-card">
+
+          <div className="manage-store-section-title">
+            <ImagePlus size={23} />
+            <div>
+              <h2>Store Images</h2>
+              <p>
+                Add your logo, cover image and optional gallery images.
+              </p>
+            </div>
           </div>
 
-        </form>
+          <div className="manage-store-image-grid">
+
+            {imageTypes.map((image) => (
+              <div
+                className="manage-store-image-item"
+                key={image.key}
+              >
+
+                <div className="manage-store-image-heading">
+                  <label>
+                    {image.label}
+                    {image.required && (
+                      <span className="manage-store-required"> *</span>
+                    )}
+                  </label>
+
+                  {images[image.key] && (
+                    <span className="manage-store-uploaded">
+                      <CheckCircle size={14} />
+                      Uploaded
+                    </span>
+                  )}
+                </div>
+
+                <div className="manage-store-image-preview">
+                  {images[image.key] ? (
+                    <img
+                      src={images[image.key]}
+                      alt={image.label}
+                    />
+                  ) : (
+                    <div className="manage-store-image-placeholder">
+                      <ImagePlus size={30} />
+                      <span>No image uploaded</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="manage-store-image-actions">
+
+                  <label
+                    className="manage-store-upload-button"
+                    htmlFor={`upload-${image.key}`}
+                  >
+                    {uploading === image.key ? (
+                      <>
+                        <LoaderCircle
+                          size={16}
+                          className="manage-store-spinner"
+                        />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={16} />
+                        {images[image.key]
+                          ? "Change Image"
+                          : "Upload Image"}
+                      </>
+                    )}
+                  </label>
+
+                  <input
+                    id={`upload-${image.key}`}
+                    type="file"
+                    accept="image/*"
+                    disabled={actionsDisabled}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+
+                      if (file) {
+                        handleImageUpload(image.key, file);
+                      }
+
+                      event.target.value = "";
+                    }}
+                    hidden
+                  />
+
+                  {images[image.key] && (
+                    <button
+                      type="button"
+                      className="manage-store-remove-image"
+                      onClick={() => handleDeleteImage(image.key)}
+                      disabled={actionsDisabled}
+                    >
+                      {deleting === image.key ? (
+                        <LoaderCircle
+                          size={15}
+                          className="manage-store-spinner"
+                        />
+                      ) : (
+                        <X size={15} />
+                      )}
+
+                      {deleting === image.key
+                        ? "Removing..."
+                        : "Remove Image"}
+                    </button>
+                  )}
+
+                </div>
+
+                <small>
+                  {image.required
+                    ? "Required for basic setup. Maximum 5 MB."
+                    : "Optional. Maximum 5 MB."}
+                </small>
+
+              </div>
+            ))}
+
+          </div>
+
+          <div className="manage-store-image-note">
+            <FileText size={18} />
+            <p>
+              Your store logo and cover image are required.
+              Gallery images are optional.
+            </p>
+          </div>
+
+        </div>
+
+        {/* COMMON ACTION BUTTONS */}
+        <div className="manage-store-card manage-store-common-actions">
+
+          <Link
+            to="/shop-owner/dashboard"
+            className="manage-store-cancel"
+          >
+            Cancel
+          </Link>
+
+          <button
+            type="button"
+            className="manage-store-save"
+            onClick={handleSave}
+            disabled={actionsDisabled}
+          >
+            {saving ? (
+              <LoaderCircle
+                size={17}
+                className="manage-store-spinner"
+              />
+            ) : (
+              <Save size={17} />
+            )}
+
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+
+          <button
+            type="button"
+            className="manage-store-finish"
+            onClick={handleFinishSetup}
+            disabled={actionsDisabled}
+          >
+            {finishing ? (
+              <>
+                <LoaderCircle
+                  size={17}
+                  className="manage-store-spinner"
+                />
+                Finishing Setup...
+              </>
+            ) : (
+              <>
+                <CheckCircle size={17} />
+                Finish Setup
+              </>
+            )}
+          </button>
+
+        </div>
+
       </div>
     </div>
   );

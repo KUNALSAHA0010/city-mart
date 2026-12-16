@@ -6,8 +6,7 @@ import {
   Mail,
   Lock,
   Eye,
-  EyeOff,
-  Store
+  EyeOff
 } from "lucide-react";
 
 function Login() {
@@ -20,17 +19,40 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const API_URL = "http://localhost:8080/api";
+
   const handleSubmit = async (e) => {
+
     e.preventDefault();
 
     setError("");
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:8080/api/auth/login",
+
+      // STEP 1: Initialize or reuse browser session cookie
+
+      const sessionResponse = await fetch(
+        `${API_URL}/auth/browser-session`,
         {
           method: "POST",
+          credentials: "include"
+        }
+      );
+
+      if (!sessionResponse.ok) {
+        throw new Error(
+          "Unable to initialize browser session. Please try again."
+        );
+      }
+
+      // STEP 2: Login
+
+      const response = await fetch(
+        `${API_URL}/auth/login`,
+        {
+          method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json"
           },
@@ -49,11 +71,14 @@ function Login() {
         );
       }
 
-      // Save authentication token
-      localStorage.setItem("citymart_token", data.token);
+      // STEP 3: Save authentication separately in this tab
 
-      // Save complete user information including Public ID
-      localStorage.setItem(
+      sessionStorage.setItem(
+        "citymart_token",
+        data.token
+      );
+
+      sessionStorage.setItem(
         "citymart_user",
         JSON.stringify({
           id: data.id,
@@ -64,33 +89,44 @@ function Login() {
         })
       );
 
-      // Notify Navbar that login was successful
+      // Notify Navbar and other components in this tab
+
       window.dispatchEvent(
         new Event("citymart-auth-changed")
       );
 
       alert("Welcome to City Mart, " + data.name + "!");
 
-      // Redirect according to role
+      // STEP 4: Redirect according to role
+
       if (data.role === "ADMIN") {
+
         navigate("/admin/dashboard");
+
       } else if (data.role === "SHOP_OWNER") {
+
         navigate("/shop-owner/dashboard");
+
       } else {
+
         navigate("/");
       }
 
     } catch (err) {
+
       setError(
         err.message || "Unable to connect to the server."
       );
+
     } finally {
+
       setLoading(false);
     }
   };
 
   return (
     <div className="auth-page">
+
       <div className="auth-card">
 
         <Link to="/" className="auth-brand">
@@ -108,6 +144,7 @@ function Login() {
           <label>Email Address</label>
 
           <div className="auth-input">
+
             <Mail size={19} />
 
             <input
@@ -117,11 +154,13 @@ function Login() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
+
           </div>
 
           <label>Password</label>
 
           <div className="auth-input">
+
             <Lock size={19} />
 
             <input
@@ -141,6 +180,7 @@ function Login() {
                 ? <EyeOff size={18} />
                 : <Eye size={18} />}
             </button>
+
           </div>
 
           {error && (
@@ -169,6 +209,7 @@ function Login() {
         </Link>
 
       </div>
+
     </div>
   );
 }

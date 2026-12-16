@@ -1,6 +1,8 @@
 
 package com.citymart.service;
 
+import java.util.Objects;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -68,7 +70,6 @@ public class AuthService {
         user.setPhoneNumber(request.phoneNumber());
         user.setRole(request.role());
 
-        // Generate unique public ID
         user.setPublicId(
             publicIdGenerator.generate(request.role())
         );
@@ -76,18 +77,28 @@ public class AuthService {
         AppUser savedUser = userRepository.save(user);
 
         return new RegisterResponse(
-        	    savedUser.getId(),
-        	    savedUser.getPublicId(),
-        	    savedUser.getName(),
-        	    savedUser.getEmail(),
-        	    savedUser.getRole().name(),
-        	    "Registration successful!"
-        	);
+            savedUser.getId(),
+            savedUser.getPublicId(),
+            savedUser.getName(),
+            savedUser.getEmail(),
+            savedUser.getRole().name(),
+            "Registration successful!"
+        );
     }
 
-    // CUSTOMER AND SHOP OWNER LOGIN
+    // LOGIN
 
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(
+            LoginRequest request,
+            String browserSessionId) {
+
+        if (browserSessionId == null ||
+            browserSessionId.isBlank()) {
+
+            throw new IllegalArgumentException(
+                "Browser session is required."
+            );
+        }
 
         String email = request.email().trim().toLowerCase();
 
@@ -104,16 +115,55 @@ public class AuthService {
             );
         }
 
-        String token = jwtService.generateToken(user);
+        // Register this browser as the user's active browser.
+        user.setActiveBrowserSessionId(browserSessionId);
+
+        user = userRepository.save(user);
+
+        // Generate JWT containing the browser session ID.
+        String token = jwtService.generateToken(
+            user,
+            browserSessionId
+        );
 
         return new LoginResponse(
-        	    user.getId(),
-        	    user.getPublicId(),
-        	    user.getName(),
-        	    user.getEmail(),
-        	    user.getRole().name(),
-        	    token,
-        	    "Login successful!"
-        	);	
+            user.getId(),
+            user.getPublicId(),
+            user.getName(),
+            user.getEmail(),
+            user.getRole().name(),
+            token,
+            "Login successful!"
+        );
+    }
+
+    // LOGOUT
+
+    public void logout(
+            String email,
+            String browserSessionId) {
+
+        if (email == null || browserSessionId == null) {
+            return;
+        }
+
+        AppUser user = userRepository.findByEmail(
+            email.trim().toLowerCase()
+        );
+
+        if (user == null) {
+            return;
+        }
+
+        // Clear only this account's session.
+        // Do not affect other accounts in the same browser.
+        if (Objects.equals(
+                user.getActiveBrowserSessionId(),
+                browserSessionId)) {
+
+            user.setActiveBrowserSessionId(null);
+
+            userRepository.save(user);
+        }
     }
 }

@@ -49,7 +49,7 @@ function CreateStore() {
 
     const checkOwnerEligibility = async () => {
       try {
-        const token = localStorage.getItem("citymart_token");
+        const token = sessionStorage.getItem("citymart_token");
 
         if (!token) {
           navigate("/login", { replace: true });
@@ -62,6 +62,7 @@ function CreateStore() {
           `${API_URL}/shop-owner/profile`,
           {
             method: "GET",
+            credentials: "include",
             headers: {
               Authorization: `Bearer ${token}`
             }
@@ -134,6 +135,7 @@ function CreateStore() {
           `${API_URL}/shop-owner/slots/my`,
           {
             method: "GET",
+            credentials: "include",
             headers: {
               Authorization: `Bearer ${token}`
             }
@@ -248,7 +250,7 @@ function CreateStore() {
       return;
     }
 
-    const token = localStorage.getItem("citymart_token");
+    const token = sessionStorage.getItem("citymart_token");
 
     if (!token) {
       navigate("/login", { replace: true });
@@ -274,6 +276,7 @@ function CreateStore() {
         `${API_URL}/shop-owner/stores`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`

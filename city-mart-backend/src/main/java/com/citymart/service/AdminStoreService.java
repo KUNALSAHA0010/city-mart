@@ -63,6 +63,7 @@ public class AdminStoreService {
 
         return new StoreResponse(
                 store.getId(),
+                store.getPublicId(),
                 store.getStoreName(),
                 store.getDescription(),
                 store.getPhoneNumber(),
@@ -71,21 +72,29 @@ public class AdminStoreService {
                 store.getState(),
                 store.getPostalCode(),
                 store.getCountry(),
-
                 store.getCategory().getId(),
                 store.getCategory().getName(),
-
                 store.getLogoUrl(),
                 store.getCoverImageUrl(),
                 store.getStatus(),
+                store.isBasicSetupCompleted(),
+
+                // Owner information
                 store.getOwner().getId(),
+                store.getOwner().getPublicId(),
+                store.getOwner().getName(),
+                store.getOwner().getEmail(),
+
                 store.getCreatedAt(),
-
                 message,
-
                 store.getLatitude(),
                 store.getLongitude(),
-                null
+                null,
+                store.getStoreEmail(),
+                store.getImage1Url(),
+                store.getImage2Url(),
+                store.getImage3Url(),
+                store.getImage4Url()
         );
     }
 }

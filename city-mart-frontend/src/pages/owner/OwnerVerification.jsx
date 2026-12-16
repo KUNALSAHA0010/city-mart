@@ -75,7 +75,7 @@ async function getCroppedFile(imageUrl, cropPixels, originalName) {
 }
 
 function OwnerVerification() {
-  const token = localStorage.getItem("citymart_token");
+  const token = sessionStorage.getItem("citymart_token");
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -141,6 +141,7 @@ function OwnerVerification() {
   // LOAD PROFILE
   const loadProfile = async () => {
     const response = await fetch(`${API_URL}/shop-owner/profile`, {
+      credentials: "include",
       headers: {
         Authorization: `Bearer ${token}`
       }
@@ -172,6 +173,7 @@ function OwnerVerification() {
     let active = true;
 
     fetch(`${API_URL}/shop-owner/profile`, {
+      credentials: "include",
       headers: {
         Authorization: `Bearer ${token}`
       }
@@ -212,6 +214,7 @@ function OwnerVerification() {
         `${API_URL}/shop-owner/profile/email/send-otp`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -242,6 +245,7 @@ function OwnerVerification() {
         `${API_URL}/shop-owner/profile/email/verify-otp`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`
@@ -373,6 +377,7 @@ function OwnerVerification() {
         `${API_URL}/shop-owner/profile/identity-document`,
         {
           method: "POST",
+          credentials: "include",
           headers: {
             Authorization: `Bearer ${token}`
           },
@@ -407,6 +412,7 @@ function OwnerVerification() {
       const response = await fetch(
         `${API_URL}/shop-owner/profile/identity-document`,
         {
+          credentials: "include",
           headers: {
             Authorization: `Bearer ${token}`
           }

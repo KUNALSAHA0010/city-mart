@@ -108,6 +108,7 @@ public class ShopOwnerProfileService {
 
         return new ShopOwnerProfileResponse(
                 user.getId(),
+                user.getPublicId(),
                 user.getName(),
                 user.getEmail(),
                 user.getPhoneNumber(),

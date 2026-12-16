@@ -67,6 +67,35 @@ public class CloudinaryService {
                 "publicId", result.get("public_id").toString()
         );
     }
+    
+	 // ==========================================
+	 // DELETE STORE IMAGE
+	 // ==========================================
+	
+	 public void deleteImage(String publicId) throws Exception {
+	
+	     if (publicId == null || publicId.isBlank()) {
+	         return;
+	     }
+	
+	     Map<?, ?> result = cloudinary.uploader().destroy(
+	             publicId,
+	             ObjectUtils.asMap(
+	                     "resource_type", "image",
+	                     "invalidate", true
+	             )
+	     );
+	
+	     Object deletionStatus = result.get("result");
+	
+	     if (!"ok".equals(deletionStatus)
+	             && !"not found".equals(deletionStatus)) {
+	
+	         throw new IllegalStateException(
+	                 "Unable to delete image from Cloudinary."
+	         );
+	     }
+	 }
 
     // ==========================================
     // PRIVATE IDENTITY-DOCUMENT UPLOAD

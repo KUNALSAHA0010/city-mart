@@ -66,8 +66,24 @@ function Register() {
         );
       }
 
-      alert("Registration successful! Welcome to City Mart.");
+      // Get generated Public ID
+      const publicId = data.publicId || data.public_id;
 
+      // Show registration success
+      if (publicId) {
+        alert(
+          `Registration successful!\n\n` +
+          `${role === "CUSTOMER" ? "Customer ID" : "Shop Owner ID"}: ${publicId}\n\n` +
+          `Please save your ID for future reference.`
+        );
+      } else {
+        alert(
+          "Registration successful! Welcome to City Mart.\n\n" +
+          "Please login to continue."
+        );
+      }
+
+      // Redirect to Login
       navigate("/login");
 
     } catch (error) {
@@ -126,8 +142,10 @@ function Register() {
         <form onSubmit={handleSubmit}>
 
           <label>Full Name</label>
+
           <div className="auth-input">
             <User size={19} />
+
             <input
               name="name"
               placeholder="Enter your full name"
@@ -138,8 +156,10 @@ function Register() {
           </div>
 
           <label>Email Address</label>
+
           <div className="auth-input">
             <Mail size={19} />
+
             <input
               type="email"
               name="email"
@@ -151,8 +171,10 @@ function Register() {
           </div>
 
           <label>Phone Number</label>
+
           <div className="auth-input">
             <Phone size={19} />
+
             <input
               type="tel"
               name="phone"
@@ -164,8 +186,10 @@ function Register() {
           </div>
 
           <label>Password</label>
+
           <div className="auth-input">
             <Lock size={19} />
+
             <input
               type={showPassword ? "text" : "password"}
               name="password"
@@ -200,7 +224,8 @@ function Register() {
         </form>
 
         <p className="auth-footer">
-          Already have an account? <Link to="/login">Login</Link>
+          Already have an account?{" "}
+          <Link to="/login">Login</Link>
         </p>
 
         <Link to="/" className="back-home">

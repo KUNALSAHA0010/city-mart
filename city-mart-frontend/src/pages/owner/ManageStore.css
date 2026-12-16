@@ -1,4 +1,6 @@
 
+/* MAIN PAGE */
+
 .manage-store-page {
   min-height: 80vh;
   padding: 35px 20px 60px;
@@ -9,6 +11,8 @@
   max-width: 1000px;
   margin: 0 auto;
 }
+
+/* BACK BUTTON */
 
 .manage-store-back {
   display: inline-flex;
@@ -23,6 +27,8 @@
 .manage-store-back:hover {
   color: #f47b20;
 }
+
+/* PAGE HEADING */
 
 .manage-store-heading {
   display: flex;
@@ -54,13 +60,18 @@
   color: #f47b20;
 }
 
+/* CARDS */
+
 .manage-store-card {
   padding: 32px;
+  margin-bottom: 25px;
   border: 1px solid #e9e9e9;
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
 }
+
+/* SECTION HEADINGS */
 
 .manage-store-section-title {
   display: flex;
@@ -82,6 +93,8 @@
   font-size: 13px;
 }
 
+/* FORM GRID */
+
 .manage-store-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -92,6 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 
 .manage-store-field label {
@@ -101,9 +115,9 @@
 }
 
 .manage-store-field input,
-.manage-store-field textarea {
+.manage-store-field textarea,
+.manage-store-field select {
   width: 100%;
-  padding: 12px 14px;
   border: 1px solid #dedede;
   border-radius: 8px;
   outline: none;
@@ -114,18 +128,27 @@
   transition: border-color 0.2s;
 }
 
-.manage-store-field input {
+.manage-store-field input,
+.manage-store-field select {
   height: 46px;
+  padding: 12px 14px;
 }
 
 .manage-store-field textarea {
+  padding: 12px 14px;
   resize: vertical;
   min-height: 90px;
 }
 
 .manage-store-field input:focus,
-.manage-store-field textarea:focus {
+.manage-store-field textarea:focus,
+.manage-store-field select:focus {
   border-color: #f47b20;
+}
+
+.manage-store-field select:disabled {
+  background: #f5f5f5;
+  cursor: not-allowed;
 }
 
 .manage-store-field small {
@@ -138,11 +161,23 @@
   grid-column: 1 / -1;
 }
 
+/* OPTIONAL FIELD */
+
+.manage-store-optional {
+  color: #999;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* DIVIDER */
+
 .manage-store-divider {
   height: 1px;
   margin: 30px 0;
   background: #eee;
 }
+
+/* FORM ACTIONS */
 
 .manage-store-actions {
   display: flex;
@@ -155,7 +190,8 @@
 }
 
 .manage-store-cancel,
-.manage-store-save {
+.manage-store-save,
+.manage-store-finish {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -176,20 +212,29 @@
   color: #555;
 }
 
-.manage-store-save {
+.manage-store-cancel:hover {
+  background: #f7f7f7;
+}
+
+.manage-store-save,
+.manage-store-finish {
   border: 1px solid #f47b20;
   background: #f47b20;
   color: #fff;
 }
 
-.manage-store-save:hover {
+.manage-store-save:hover,
+.manage-store-finish:hover {
   background: #df6810;
 }
 
-.manage-store-save:disabled {
+.manage-store-save:disabled,
+.manage-store-finish:disabled {
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+/* ALERT MESSAGES */
 
 .manage-store-alert {
   margin-bottom: 20px;
@@ -209,6 +254,8 @@
   background: #effaf3;
   color: #187641;
 }
+
+/* LOADING */
 
 .manage-store-loading {
   min-height: 60vh;
@@ -230,6 +277,199 @@
   }
 }
 
+/* STORE IMAGE SECTION */
+
+.manage-store-image-card {
+  margin-top: 25px;
+}
+
+.manage-store-image-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.manage-store-image-item {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #ededed;
+  border-radius: 11px;
+  background: #fff;
+}
+
+/* IMAGE HEADING */
+
+.manage-store-image-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.manage-store-image-heading label {
+  color: #444;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.manage-store-required {
+  color: #e54848;
+}
+
+.manage-store-uploaded {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #187641;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* IMAGE PREVIEW */
+
+.manage-store-image-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 175px;
+  overflow: hidden;
+  border: 1px dashed #ddd;
+  border-radius: 9px;
+  background: #fafafa;
+}
+
+.manage-store-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.manage-store-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #aaa;
+  font-size: 13px;
+}
+
+/* IMAGE ACTIONS */
+
+.manage-store-image-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* UPLOAD BUTTON */
+
+.manage-store-upload-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 13px;
+  padding: 10px;
+  border: 1px solid #f47b20;
+  border-radius: 8px;
+  background: #fff7f0;
+  color: #e96f15;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.manage-store-image-actions .manage-store-upload-button {
+  margin-top: 0;
+}
+
+.manage-store-upload-button:hover {
+  background: #fff0e3;
+}
+
+/* REMOVE IMAGE BUTTON */
+
+.manage-store-remove-image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #e6bcbc;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #c53030;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.manage-store-remove-image:hover {
+  background: #ffe8e8;
+  border-color: #dc8585;
+}
+
+.manage-store-remove-image:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* IMAGE HELP TEXT */
+
+.manage-store-image-item small {
+  display: block;
+  margin-top: 9px;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* IMAGE INFORMATION NOTE */
+
+.manage-store-image-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 25px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #fff7f0;
+  color: #e96f15;
+}
+
+.manage-store-image-note p {
+  margin: 0;
+  color: #765b48;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.manage-store-image-note svg {
+  flex-shrink: 0;
+}
+
+/* FINISH SETUP BUTTON */
+
+.manage-store-finish {
+  min-height: 46px;
+  padding: 12px 22px;
+}
+
+/* RESPONSIVE DESIGN */
+
 @media (max-width: 650px) {
   .manage-store-page {
     padding: 25px 14px 40px;
@@ -243,7 +483,8 @@
     padding: 22px 18px;
   }
 
-  .manage-store-grid {
+  .manage-store-grid,
+  .manage-store-image-grid {
     grid-template-columns: 1fr;
   }
 
@@ -256,7 +497,97 @@
   }
 
   .manage-store-cancel,
-  .manage-store-save {
+  .manage-store-save,
+  .manage-store-finish {
+    width: 100%;
+  }
+}
+
+/* Common action buttons at the bottom */
+.manage-store-common-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.manage-store-common-actions button,
+.manage-store-common-actions a {
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .manage-store-common-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .manage-store-common-actions button,
+  .manage-store-common-actions a {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Store Public ID */
+.manage-store-public-id-section {
+  margin-bottom: 22px;
+}
+
+.manage-store-public-id-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.manage-store-public-id-input {
+  flex: 1;
+  min-width: 0;
+  background: #fff7f1 !important;
+  border: 1px solid #f5c9ae !important;
+  color: #f2702a !important;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  cursor: not-allowed;
+}
+
+.manage-store-copy-id-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #f2702a;
+  border-radius: 7px;
+  background: #fff;
+  color: #f2702a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.manage-store-copy-id-btn:hover:not(:disabled) {
+  background: #f2702a;
+  color: #fff;
+}
+
+.manage-store-copy-id-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .manage-store-public-id-wrapper {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .manage-store-copy-id-btn {
     width: 100%;
   }
 }

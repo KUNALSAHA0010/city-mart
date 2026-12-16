@@ -1,3 +1,4 @@
+
 package com.citymart.entity;
 
 import jakarta.persistence.*;
@@ -10,7 +11,7 @@ public class AppUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     @Column(name = "public_id", unique = true, length = 12)
     private String publicId;
 
@@ -32,6 +33,10 @@ public class AppUser {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+
+    // Active browser session for this account
+    @Column(name = "active_browser_session_id", length = 36)
+    private String activeBrowserSessionId;
 
     public AppUser() {
     }
@@ -88,12 +93,20 @@ public class AppUser {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
-    
+
     public String getPublicId() {
         return publicId;
     }
 
     public void setPublicId(String publicId) {
         this.publicId = publicId;
+    }
+
+    public String getActiveBrowserSessionId() {
+        return activeBrowserSessionId;
+    }
+
+    public void setActiveBrowserSessionId(String activeBrowserSessionId) {
+        this.activeBrowserSessionId = activeBrowserSessionId;
     }
 }

@@ -1,7 +1,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Cropper from "react-easy-crop";
+import { Link } from "react-router-dom";
 import {
+  Copy,
+  Check,
   UserRound,
   Mail,
   Phone,
@@ -12,146 +14,169 @@ import {
   CalendarDays,
   BriefcaseBusiness
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import Cropper from "react-easy-crop";
 import "./OwnerProfile.css";
 
 const API_URL = "http://localhost:8080/api";
 
-const createImage = (url) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = url;
-  });
+const emptyProfile = {
+  publicId: "",
+  name: "",
+  email: "",
+  phoneNumber: "",
+  profileImageUrl: "",
+  address: "",
+  city: "",
+  state: "",
+  postalCode: "",
+  country: "India",
+  createdAt: ""
+};
 
-const getCroppedImg = async (imageSrc, pixelCrop) => {
-  const image = await createImage(imageSrc);
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-
-  context.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height
-  );
-
+// Read cropped image and return JPEG blob
+const createCroppedImage = (imageSrc, pixelCrop) => {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) =>
-        blob
-          ? resolve(blob)
-          : reject(new Error("Image crop failed")),
-      "image/jpeg",
-      0.92
-    );
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = pixelCrop.width;
+      canvas.height = pixelCrop.height;
+
+      const ctx = canvas.getContext("2d");
+
+      if (!ctx) {
+        reject(new Error("Unable to process image."));
+        return;
+      }
+
+      ctx.drawImage(
+        image,
+        pixelCrop.x,
+        pixelCrop.y,
+        pixelCrop.width,
+        pixelCrop.height,
+        0,
+        0,
+        pixelCrop.width,
+        pixelCrop.height
+      );
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error("Could not crop the image."));
+            return;
+          }
+
+          resolve(blob);
+        },
+        "image/jpeg",
+        0.92
+      );
+    };
+
+    image.onerror = () => reject(new Error("Unable to load image."));
+    image.src = imageSrc;
   });
 };
 
-async function readResponse(response) {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.message || data.error || "Request failed.");
-  }
-
-  return data;
-}
-
 function OwnerProfile() {
-  const token = localStorage.getItem("citymart_token");
-  const fileRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const token = sessionStorage.getItem("citymart_token");
+
+  const authHeaders = {
+    Authorization: `Bearer ${token}`
+  };
+
+  const [profile, setProfile] = useState(emptyProfile);
+  const [originalProfile, setOriginalProfile] = useState(emptyProfile);
 
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("info");
+  const [uploading, setUploading] = useState(false);
 
-  const [profile, setProfile] = useState({
-    name: "",
-    email: "",
-    phoneNumber: "",
-    profileImageUrl: "",
-    address: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    country: "India",
-    createdAt: ""
-  });
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [copiedId, setCopiedId] = useState(false);
 
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [croppedFile, setCroppedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
-
+  // Image crop states
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropImage, setCropImage] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
-  const showMessage = (text, type = "info") => {
-    setMessage(text);
-    setMessageType(type);
-  };
-
-  useEffect(() => {
+  // LOAD OWNER PROFILE
+  const fetchProfile = async () => {
     if (!token) {
-      showMessage("Please log in to access your profile.", "error");
+      setError("Please log in to access your profile.");
       setLoading(false);
       return;
     }
 
-    let active = true;
+    setLoading(true);
+    setError("");
 
-    fetch(`${API_URL}/shop-owner/profile`, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
-      .then(readResponse)
-      .then((data) => {
-        if (!active) return;
-
-        setProfile({
-          name: data.name || "",
-          email: data.email || "",
-          phoneNumber: data.phoneNumber || "",
-          profileImageUrl: data.profileImageUrl || "",
-          address: data.address || "",
-          city: data.city || "",
-          state: data.state || "",
-          postalCode: data.postalCode || "",
-          country: data.country || "India",
-          createdAt: data.createdAt || ""
-        });
-      })
-      .catch((error) => {
-        if (active) showMessage(error.message, "error");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+    try {
+      const response = await fetch(`${API_URL}/shop-owner/profile`, {
+        method: "GET",
+        credentials: "include",
+        headers: authHeaders
       });
 
-    return () => {
-      active = false;
-    };
-  }, [token]);
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(
+            "Your session has expired. Please log in again."
+          );
+        }
+
+        throw new Error("Unable to load your shop owner profile.");
+      }
+
+      const data = await response.json();
+
+      const loadedProfile = {
+        ...emptyProfile,
+        ...data,
+        publicId: data.publicId || ""
+      };
+
+      setProfile(loadedProfile);
+      setOriginalProfile(loadedProfile);
+    } catch (err) {
+      setError(err.message || "Could not connect to the server.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      if (selectedImage) URL.revokeObjectURL(selectedImage);
-    };
-  }, [previewUrl, selectedImage]);
+    fetchProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
+  // COPY OWNER PUBLIC ID
+  const handleCopyPublicId = async () => {
+    if (!profile.publicId) return;
+
+    try {
+      await navigator.clipboard.writeText(profile.publicId);
+      setCopiedId(true);
+
+      setTimeout(() => {
+        setCopiedId(false);
+      }, 2000);
+    } catch {
+      setError("Unable to copy owner ID.");
+    }
+  };
+
+  // UPDATE ADDRESS FIELDS
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -161,109 +186,21 @@ function OwnerProfile() {
     }));
   };
 
-  const handleImageSelect = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file) return;
-
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      showMessage(
-        "Choose a JPG, PNG or WebP image smaller than 5 MB.",
-        "error"
-      );
-      return;
-    }
-
-    setSelectedImage(URL.createObjectURL(file));
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-    setCroppedAreaPixels(null);
-  };
-
-  const onCropComplete = useCallback((_, pixels) => {
-    setCroppedAreaPixels(pixels);
-  }, []);
-
-  const saveCrop = async () => {
-    try {
-      if (!selectedImage || !croppedAreaPixels) {
-        showMessage("Please adjust the crop first.", "error");
-        return;
-      }
-
-      const blob = await getCroppedImg(selectedImage, croppedAreaPixels);
-
-      const file = new File([blob], "citymart-profile.jpg", {
-        type: "image/jpeg"
-      });
-
-      setCroppedFile(file);
-      setPreviewUrl(URL.createObjectURL(blob));
-      setSelectedImage(null);
-
-      showMessage("Profile photo is ready to upload.", "success");
-    } catch {
-      showMessage("Unable to crop this image.", "error");
-    }
-  };
-
-  const handleSubmit = async (event) => {
+  // SAVE ADDRESS
+  const handleSave = async (event) => {
     event.preventDefault();
 
-    if (
-      !profile.address.trim() ||
-      !profile.city.trim() ||
-      !profile.state.trim() ||
-      !profile.postalCode.trim() ||
-      !profile.country.trim()
-    ) {
-      showMessage("Please complete all address fields.", "error");
-      return;
-    }
-
-    if (!token) {
-      showMessage("Please log in again.", "error");
-      return;
-    }
-
     setSaving(true);
+    setError("");
+    setSuccess("");
 
     try {
-      if (croppedFile) {
-        const imageData = new FormData();
-        imageData.append("file", croppedFile);
-
-        const imageResponse = await fetch(
-          `${API_URL}/shop-owner/profile/image`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`
-            },
-            body: imageData
-          }
-        );
-
-        const imageResult = await readResponse(imageResponse);
-
-        setProfile((previous) => ({
-          ...previous,
-          profileImageUrl:
-            imageResult.profileImageUrl || previous.profileImageUrl
-        }));
-
-        setCroppedFile(null);
-      }
-
       const response = await fetch(`${API_URL}/shop-owner/profile`, {
         method: "PUT",
+        credentials: "include",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          ...authHeaders,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           address: profile.address,
@@ -274,26 +211,156 @@ function OwnerProfile() {
         })
       });
 
-      const updated = await readResponse(response);
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Unable to save your profile.");
+      }
 
-      setProfile((previous) => ({
-        ...previous,
-        address: updated.address ?? previous.address,
-        city: updated.city ?? previous.city,
-        state: updated.state ?? previous.state,
-        postalCode: updated.postalCode ?? previous.postalCode,
-        country: updated.country ?? previous.country,
-        profileImageUrl:
-          updated.profileImageUrl || previous.profileImageUrl
-      }));
+      const data = await response.json();
 
-      showMessage("Your profile has been saved successfully.", "success");
-    } catch (error) {
-      showMessage(error.message, "error");
+      const updatedProfile = {
+        ...profile,
+        ...data,
+        publicId: data.publicId || profile.publicId
+      };
+
+      setProfile(updatedProfile);
+      setOriginalProfile(updatedProfile);
+      setEditing(false);
+      setSuccess("Your profile has been updated successfully.");
+    } catch (err) {
+      setError(err.message || "Could not save your profile.");
     } finally {
       setSaving(false);
     }
   };
+
+  // CANCEL ADDRESS EDITING
+  const handleCancel = () => {
+    setProfile(originalProfile);
+    setEditing(false);
+    setError("");
+    setSuccess("");
+  };
+
+  // SELECT IMAGE AND OPEN CROP EDITOR
+  const handleImageUpload = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please select a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image size must not exceed 5 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setCropImage(reader.result);
+      setCrop({ x: 0, y: 0 });
+      setZoom(1);
+      setCroppedAreaPixels(null);
+      setCropOpen(true);
+      setError("");
+      setSuccess("");
+    };
+
+    reader.onerror = () => {
+      setError("Unable to read the selected image.");
+    };
+
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
+  // CROP COORDINATES CALLBACK
+  const handleCropComplete = useCallback((_, croppedPixels) => {
+    setCroppedAreaPixels(croppedPixels);
+  }, []);
+
+  // UPLOAD CROPPED IMAGE
+  const handleSaveCroppedImage = async () => {
+    if (!cropImage || !croppedAreaPixels) {
+      setError("Please select and crop an image first.");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const croppedBlob = await createCroppedImage(
+        cropImage,
+        croppedAreaPixels
+      );
+
+      if (croppedBlob.size > 5 * 1024 * 1024) {
+        throw new Error("The cropped image exceeds the 5 MB limit.");
+      }
+
+      const formData = new FormData();
+
+      formData.append("file", croppedBlob, "owner-profile.jpg");
+
+      const response = await fetch(
+        `${API_URL}/shop-owner/profile/image`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: authHeaders,
+          body: formData
+        }
+      );
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Profile image upload failed.");
+      }
+
+      const data = await response.json();
+
+      const updatedProfile = {
+        ...profile,
+        ...data,
+        publicId: data.publicId || profile.publicId
+      };
+
+      setProfile(updatedProfile);
+      setOriginalProfile(updatedProfile);
+
+      setCropOpen(false);
+      setCropImage(null);
+      setCroppedAreaPixels(null);
+
+      setSuccess("Profile photo updated successfully.");
+    } catch (err) {
+      setError(err.message || "Could not upload your profile photo.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // CLOSE CROP EDITOR
+  const closeCropEditor = () => {
+    if (uploading) return;
+
+    setCropOpen(false);
+    setCropImage(null);
+    setCroppedAreaPixels(null);
+  };
+
+  const initials = profile.name
+    ? profile.name.trim().charAt(0).toUpperCase()
+    : "O";
 
   const registrationDate = profile.createdAt
     ? new Date(profile.createdAt).toLocaleDateString("en-IN", {
@@ -307,22 +374,40 @@ function OwnerProfile() {
     <div className="owner-profile-page">
       <div className="owner-profile-container">
 
-        <Link to="/shop-owner/dashboard" className="profile-back-link">
+        {/* BACK LINK */}
+        <Link
+          to="/shop-owner/dashboard"
+          className="profile-back-link"
+        >
           <ArrowLeft size={18} />
           Back to Dashboard
         </Link>
 
+        {/* PAGE HEADER */}
         <div className="profile-page-heading">
           <div>
             <p className="profile-eyebrow">CITY MART ACCOUNT</p>
             <h1>My Profile</h1>
-            <p>Manage your personal information and account details.</p>
+            <p>
+              Manage your personal information and account details.
+            </p>
           </div>
         </div>
 
-        {message && (
-          <div className={`profile-message ${messageType}`}>
-            {message}
+        {/* ERROR MESSAGE */}
+        {error && (
+          <div className="profile-message error">
+            {error}
+            <button type="button" onClick={fetchProfile}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {/* SUCCESS MESSAGE */}
+        {success && (
+          <div className="profile-message success">
+            {success}
           </div>
         )}
 
@@ -331,23 +416,25 @@ function OwnerProfile() {
             Loading your profile...
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <>
 
+            {/* PROFILE HEADER */}
             <section className="profile-hero-card">
+
               <div className="profile-picture-preview">
-                {previewUrl || profile.profileImageUrl ? (
+                {profile.profileImageUrl ? (
                   <img
-                    src={previewUrl || profile.profileImageUrl}
+                    src={profile.profileImageUrl}
                     alt="Owner profile"
                   />
                 ) : (
-                  <UserRound size={55} />
+                  initials
                 )}
 
                 <button
                   type="button"
                   className="profile-camera-button"
-                  onClick={() => fileRef.current?.click()}
+                  onClick={() => fileInputRef.current?.click()}
                   aria-label="Change profile picture"
                 >
                   <Camera size={17} />
@@ -355,16 +442,18 @@ function OwnerProfile() {
               </div>
 
               <div className="profile-hero-info">
+
                 <span className="profile-account-label">
                   SHOP OWNER ACCOUNT
                 </span>
+
                 <h2>{profile.name || "Shop Owner"}</h2>
                 <p>{profile.email}</p>
 
                 <button
                   type="button"
                   className="upload-profile-btn"
-                  onClick={() => fileRef.current?.click()}
+                  onClick={() => fileInputRef.current?.click()}
                 >
                   <Camera size={16} />
                   Change Profile Picture
@@ -375,176 +464,282 @@ function OwnerProfile() {
                 </p>
 
                 <input
-                  ref={fileRef}
+                  ref={fileInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageUpload}
                   hidden
-                  onChange={handleImageSelect}
                 />
+
               </div>
             </section>
 
-            <div className="profile-content-grid">
+            {/* PERSONAL INFORMATION */}
+            <section className="profile-form-section">
 
-              <section className="profile-form-section">
-                <div className="profile-section-heading">
-                  <div className="profile-section-icon">
-                    <UserRound size={20} />
-                  </div>
-                  <div>
-                    <h2>Personal Information</h2>
-                    <p>Your registered account details.</p>
+              <div className="profile-section-heading">
+                <div className="profile-section-icon">
+                  <UserRound size={20} />
+                </div>
+
+                <div>
+                  <h2>Personal Information</h2>
+                  <p>Your registered account details.</p>
+                </div>
+              </div>
+
+              <div className="profile-form-grid">
+
+                <div className="profile-field">
+                  <label>Full Name</label>
+                  <input
+                    type="text"
+                    value={profile.name || ""}
+                    readOnly
+                  />
+                </div>
+
+                <div className="profile-field">
+                  <label>Email Address</label>
+                  <div className="input-with-icon">
+                    <Mail size={17} />
+                    <input
+                      type="email"
+                      value={profile.email || ""}
+                      readOnly
+                    />
                   </div>
                 </div>
+
+                <div className="profile-field">
+                  <label>Phone Number</label>
+                  <div className="input-with-icon">
+                    <Phone size={17} />
+                    <input
+                      type="text"
+                      value={profile.phoneNumber || ""}
+                      readOnly
+                    />
+                  </div>
+                </div>
+
+                <div className="profile-field">
+                  <label>Registration Date</label>
+                  <div className="input-with-icon">
+                    <CalendarDays size={17} />
+                    <input
+                      type="text"
+                      value={registrationDate}
+                      readOnly
+                    />
+                  </div>
+                </div>
+
+              </div>
+
+              {/* SHOP OWNER PUBLIC ID - SAME AS CUSTOMER PROFILE */}
+              <div className="customer-public-id-section">
+
+                <label>Owner ID</label>
+
+                <div className="customer-public-id-box">
+
+                  <div className="customer-public-id-value">
+                    <UserRound size={19} />
+
+                    <strong>
+                      {profile.publicId || "ID not available"}
+                    </strong>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicId}
+                    disabled={!profile.publicId}
+                    title="Copy owner ID"
+                    className="customer-copy-id-button"
+                  >
+                    {copiedId ? (
+                      <>
+                        <Check size={17} />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={17} />
+                        Copy ID
+                      </>
+                    )}
+                  </button>
+
+                </div>
+
+                <small>
+                  Your unique City Mart shop owner identification number.
+                </small>
+
+              </div>
+
+            </section>
+
+            {/* RESIDENTIAL ADDRESS */}
+            <section className="profile-form-section">
+
+              <div className="profile-section-heading">
+                <div className="profile-section-icon">
+                  <MapPin size={20} />
+                </div>
+
+                <div>
+                  <h2>Residential Address</h2>
+                  <p>Keep your address details up to date.</p>
+                </div>
+
+                {!editing && (
+                  <button
+                    type="button"
+                    className="customer-edit-button"
+                    onClick={() => {
+                      setEditing(true);
+                      setError("");
+                      setSuccess("");
+                    }}
+                  >
+                    Edit Address
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSave}>
 
                 <div className="profile-form-grid">
 
-                  <div className="profile-field">
-                    <label>Full Name</label>
-                    <input value={profile.name} readOnly />
-                  </div>
-
-                  <div className="profile-field">
-                    <label>Account Type</label>
-                    <div className="input-with-icon">
-                      <BriefcaseBusiness size={17} />
-                      <input value="Shop Owner" readOnly />
-                    </div>
-                  </div>
-
-                  <div className="profile-field">
-                    <label>Email Address</label>
-                    <div className="input-with-icon">
-                      <Mail size={17} />
-                      <input value={profile.email} readOnly />
-                    </div>
-                  </div>
-
-                  <div className="profile-field">
-                    <label>Phone Number</label>
-                    <div className="input-with-icon">
-                      <Phone size={17} />
-                      <input value={profile.phoneNumber} readOnly />
-                    </div>
-                  </div>
-
                   <div className="profile-field full-width">
-                    <label>Registration Date</label>
-                    <div className="input-with-icon">
-                      <CalendarDays size={17} />
-                      <input value={registrationDate} readOnly />
-                    </div>
-                  </div>
-
-                </div>
-              </section>
-
-              <section className="profile-form-section">
-                <div className="profile-section-heading">
-                  <div className="profile-section-icon">
-                    <MapPin size={20} />
-                  </div>
-                  <div>
-                    <h2>Residential Address</h2>
-                    <p>Update your current residential address.</p>
-                  </div>
-                </div>
-
-                <div className="profile-form-grid">
-
-                  <div className="profile-field full-width">
-                    <label>Full Address *</label>
+                    <label>Full Address</label>
                     <textarea
                       name="address"
-                      value={profile.address}
+                      placeholder="Enter your full address"
+                      value={profile.address || ""}
                       onChange={handleChange}
-                      required
-                      placeholder="House number, street, area, landmark"
+                      readOnly={!editing}
                     />
                   </div>
 
                   <div className="profile-field">
-                    <label>Country *</label>
+                    <label>Country</label>
                     <input
+                      type="text"
                       name="country"
-                      value={profile.country}
+                      value={profile.country || ""}
                       onChange={handleChange}
-                      required
+                      readOnly={!editing}
                     />
                   </div>
 
                   <div className="profile-field">
-                    <label>State *</label>
+                    <label>State</label>
                     <input
+                      type="text"
                       name="state"
-                      value={profile.state}
+                      value={profile.state || ""}
                       onChange={handleChange}
-                      required
+                      readOnly={!editing}
                     />
                   </div>
 
                   <div className="profile-field">
-                    <label>City *</label>
+                    <label>City</label>
                     <input
+                      type="text"
                       name="city"
-                      value={profile.city}
+                      value={profile.city || ""}
                       onChange={handleChange}
-                      required
+                      readOnly={!editing}
                     />
                   </div>
 
                   <div className="profile-field">
-                    <label>Postal Code *</label>
+                    <label>Postal Code</label>
                     <input
+                      type="text"
                       name="postalCode"
-                      value={profile.postalCode}
+                      value={profile.postalCode || ""}
                       onChange={handleChange}
-                      required
-                      maxLength={12}
+                      readOnly={!editing}
                     />
                   </div>
 
                 </div>
-              </section>
 
-            </div>
+                {editing && (
+                  <div className="profile-submit-area">
 
-            <div className="profile-submit-area">
-              <button
-                type="submit"
-                className="submit-profile-btn"
-                disabled={saving}
-              >
-                <Save size={17} />
-                {saving ? "Saving..." : "Save Profile"}
-              </button>
-            </div>
+                    <button
+                      type="button"
+                      className="customer-cancel-button"
+                      onClick={handleCancel}
+                      disabled={saving}
+                    >
+                      Cancel
+                    </button>
 
-          </form>
+                    <button
+                      type="submit"
+                      className="submit-profile-btn"
+                      disabled={saving}
+                    >
+                      <Save size={17} />
+                      {saving ? "Saving..." : "Save Changes"}
+                    </button>
+
+                  </div>
+                )}
+
+              </form>
+            </section>
+
+            <p className="customer-profile-footer">
+              Your personal information is used to manage your City Mart shop owner account.
+            </p>
+
+          </>
         )}
 
-        {selectedImage && (
-          <div className="crop-modal-overlay">
-            <div className="crop-modal">
+        {/* IMAGE CROP MODAL */}
+        {cropOpen && (
+          <div className="customer-crop-overlay">
 
-              <div className="crop-modal-header">
+            <div
+              className="customer-crop-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="owner-crop-title"
+            >
+
+              <div className="customer-crop-header">
                 <div>
-                  <h2>Crop Profile Picture</h2>
-                  <p>Adjust your photo before saving.</p>
+                  <h2 id="owner-crop-title">
+                    Adjust Profile Photo
+                  </h2>
+                  <p>
+                    Move and zoom to select your profile picture.
+                  </p>
                 </div>
 
                 <button
                   type="button"
-                  className="crop-close-btn"
-                  onClick={() => setSelectedImage(null)}
+                  className="customer-crop-close"
+                  onClick={closeCropEditor}
+                  disabled={uploading}
+                  aria-label="Close crop editor"
                 >
                   ×
                 </button>
               </div>
 
-              <div className="crop-container">
+              <div className="customer-crop-area">
                 <Cropper
-                  image={selectedImage}
+                  image={cropImage}
                   crop={crop}
                   zoom={zoom}
                   aspect={1}
@@ -552,17 +747,22 @@ function OwnerProfile() {
                   showGrid={false}
                   onCropChange={setCrop}
                   onZoomChange={setZoom}
-                  onCropComplete={onCropComplete}
+                  onCropComplete={handleCropComplete}
+                  restrictPosition={true}
                 />
               </div>
 
-              <div className="crop-zoom-control">
-                <label>Zoom</label>
+              <div className="customer-zoom-control">
+                <label htmlFor="owner-photo-zoom">
+                  Zoom: {zoom.toFixed(1)}x
+                </label>
+
                 <input
+                  id="owner-photo-zoom"
                   type="range"
-                  min={1}
-                  max={3}
-                  step={0.1}
+                  min="1"
+                  max="3"
+                  step="0.1"
                   value={zoom}
                   onChange={(event) =>
                     setZoom(Number(event.target.value))
@@ -570,22 +770,26 @@ function OwnerProfile() {
                 />
               </div>
 
-              <div className="crop-modal-actions">
+              <div className="customer-crop-actions">
+
                 <button
                   type="button"
-                  className="crop-cancel-btn"
-                  onClick={() => setSelectedImage(null)}
+                  className="customer-crop-cancel"
+                  onClick={closeCropEditor}
+                  disabled={uploading}
                 >
                   Cancel
                 </button>
 
                 <button
                   type="button"
-                  className="crop-save-btn"
-                  onClick={saveCrop}
+                  className="customer-crop-save"
+                  onClick={handleSaveCroppedImage}
+                  disabled={uploading || !croppedAreaPixels}
                 >
-                  Save Photo
+                  {uploading ? "Uploading..." : "Save Profile Photo"}
                 </button>
+
               </div>
 
             </div>

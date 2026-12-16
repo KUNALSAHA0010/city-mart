@@ -124,6 +124,7 @@ public class AdminShopOwnerVerificationService {
 
         return new AdminShopOwnerVerificationResponse(
                 profile.getUser().getId(),
+                profile.getUser().getPublicId(),
                 profile.getUser().getName(),
                 profile.getUser().getEmail(),
                 profile.getUser().getPhoneNumber(),

@@ -28,9 +28,9 @@ function BuySlot() {
 
     setMessage("");
 
-    // Check logged-in user
-    const savedUser = localStorage.getItem("citymart_user");
-    const token = localStorage.getItem("citymart_token");
+    // Check logged-in user in the current tab
+    const savedUser = sessionStorage.getItem("citymart_user");
+    const token = sessionStorage.getItem("citymart_token");
 
     if (!savedUser) {
       navigate("/register", {
@@ -44,6 +44,8 @@ function BuySlot() {
     try {
       user = JSON.parse(savedUser);
     } catch {
+      sessionStorage.removeItem("citymart_user");
+      sessionStorage.removeItem("citymart_token");
       navigate("/login");
       return;
     }
@@ -71,7 +73,8 @@ function BuySlot() {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json"
-          }
+          },
+          credentials: "include"
         }
       );
 

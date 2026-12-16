@@ -359,6 +359,85 @@
 }
 
 /* =========================================
+   OWNER PUBLIC ID
+   SAME DESIGN AS CUSTOMER PROFILE
+========================================= */
+
+.customer-public-id-section {
+  margin-top: 22px;
+  width: 100%;
+}
+
+.customer-public-id-section > label {
+  display: block;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+
+.customer-public-id-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  background: #fffaf5;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+}
+
+.customer-public-id-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: #ea580c;
+}
+
+.customer-public-id-value strong {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.customer-copy-id-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 9px 13px;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #ea580c;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.customer-copy-id-button:hover:not(:disabled) {
+  background: #fff7ed;
+  border-color: #fb923c;
+}
+
+.customer-copy-id-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.customer-public-id-section small {
+  display: block;
+  margin-top: 8px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* =========================================
    SAVE BUTTON
 ========================================= */
 
@@ -573,5 +652,14 @@
 
   .crop-modal-actions button {
     flex: 1;
+  }
+
+  .customer-public-id-box {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customer-copy-id-button {
+    width: 100%;
   }
 }

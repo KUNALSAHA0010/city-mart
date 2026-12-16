@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 public record AdminShopOwnerVerificationResponse(
 
         Long userId,
+        
+        String publicId,
 
         String name,
 

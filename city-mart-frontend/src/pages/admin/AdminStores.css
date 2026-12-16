@@ -573,3 +573,192 @@
     grid-column: auto;
   }
 }
+
+/* Admin Store Public IDs */
+
+.admin-store-table-public-id {
+  display: block;
+  margin-top: 5px;
+  color: #f2702a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  word-break: break-word;
+}
+
+.admin-store-owner-public-id {
+  color: #f2702a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  word-break: break-word;
+}
+
+.store-details-public-ids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.admin-store-public-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px;
+  background: #fff7f1;
+  border: 1px solid #f5d5c2;
+  border-radius: 9px;
+}
+
+.admin-store-public-id > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-store-public-id span {
+  color: #777;
+  font-size: 12px;
+}
+
+.admin-store-public-id strong {
+  color: #f2702a;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-store-public-id button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #f2702a;
+  border-radius: 6px;
+  background: #fff;
+  color: #f2702a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.admin-store-public-id button:hover {
+  background: #f2702a;
+  color: #fff;
+}
+
+@media (max-width: 650px) {
+  .store-details-public-ids {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Public ID display */
+
+.admin-store-table-public-id {
+  display: block;
+  margin-top: 5px;
+  color: #f2702a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  word-break: break-word;
+}
+
+/* Owner name and email in table */
+
+.admin-store-owner-cell,
+.admin-store-email-cell {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 140px;
+  font-size: 13px;
+  color: #444;
+}
+
+.admin-store-owner-cell svg,
+.admin-store-email-cell svg {
+  flex-shrink: 0;
+  color: #f2702a;
+}
+
+.admin-store-email-cell {
+  min-width: 170px;
+  overflow-wrap: anywhere;
+}
+
+/* Public IDs in details modal */
+
+.store-details-public-ids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.admin-store-public-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px;
+  background: #fff7f1;
+  border: 1px solid #f5d5c2;
+  border-radius: 9px;
+}
+
+.admin-store-public-id > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-store-public-id span {
+  color: #777;
+  font-size: 12px;
+}
+
+.admin-store-public-id strong {
+  color: #f2702a;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-store-public-id button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #f2702a;
+  border-radius: 6px;
+  background: #fff;
+  color: #f2702a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.admin-store-public-id button:hover {
+  background: #f2702a;
+  color: #fff;
+}
+
+@media (max-width: 650px) {
+  .store-details-public-ids {
+    grid-template-columns: 1fr;
+  }
+}

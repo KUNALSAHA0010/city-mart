@@ -2,7 +2,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  Users,
   Store,
   ShieldCheck,
   Tags,
@@ -12,6 +11,8 @@ import {
 } from "lucide-react";
 
 import "./AdminSidebar.css";
+
+const API_URL = "http://localhost:8080/api";
 
 function AdminSidebar() {
   const navigate = useNavigate();
@@ -49,15 +50,31 @@ function AdminSidebar() {
     }
   ];
 
-  const handleLogout = () => {
-    localStorage.removeItem("citymart_token");
-    localStorage.removeItem("citymart_user");
+  const handleLogout = async () => {
+    const token = sessionStorage.getItem("citymart_token");
 
-    window.dispatchEvent(
-      new Event("citymart-auth-changed")
-    );
+    try {
+      if (token) {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+      }
+    } catch (error) {
+      console.error("Logout request failed:", error);
+    } finally {
+      sessionStorage.removeItem("citymart_token");
+      sessionStorage.removeItem("citymart_user");
 
-    navigate("/login");
+      window.dispatchEvent(
+        new Event("citymart-auth-changed")
+      );
+
+      navigate("/login", { replace: true });
+    }
   };
 
   return (

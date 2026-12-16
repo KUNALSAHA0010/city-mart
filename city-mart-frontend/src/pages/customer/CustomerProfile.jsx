@@ -25,10 +25,10 @@ const emptyProfile = {
   country: "India",
 };
 
-// Read logged-in user from localStorage
+// Read logged-in user from sessionStorage
 const getStoredUser = () => {
   try {
-    return JSON.parse(localStorage.getItem("citymart_user") || "{}");
+    return JSON.parse(sessionStorage.getItem("citymart_user") || "{}");
   } catch {
     return {};
   }
@@ -106,7 +106,7 @@ function CustomerProfile() {
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
-  const token = localStorage.getItem("citymart_token");
+  const token = sessionStorage.getItem("citymart_token");
 
   const authHeaders = {
     Authorization: `Bearer ${token}`,
@@ -125,6 +125,7 @@ function CustomerProfile() {
     try {
       const response = await fetch(`${API_URL}/customer/profile`, {
         method: "GET",
+        credentials: "include",
         headers: authHeaders,
       });
 
@@ -170,7 +171,7 @@ function CustomerProfile() {
       setTimeout(() => {
         setCopiedId(false);
       }, 2000);
-    } catch (err) {
+    } catch {
       setError("Unable to copy customer ID.");
     }
   };
@@ -196,6 +197,7 @@ function CustomerProfile() {
     try {
       const response = await fetch(`${API_URL}/customer/profile`, {
         method: "PUT",
+        credentials: "include",
         headers: {
           ...authHeaders,
           "Content-Type": "application/json",
@@ -313,6 +315,7 @@ function CustomerProfile() {
         `${API_URL}/customer/profile/image`,
         {
           method: "POST",
+          credentials: "include",
           headers: authHeaders,
           body: formData,
         }
@@ -355,13 +358,29 @@ function CustomerProfile() {
     setCroppedAreaPixels(null);
   };
 
-  // Logout
-  const handleLogout = () => {
-    localStorage.removeItem("citymart_token");
-    localStorage.removeItem("citymart_user");
+  // Logout - invalidate this account's backend session
+  const handleLogout = async () => {
+    try {
+      if (token) {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }
+    } catch (err) {
+      console.error("Logout request failed:", err);
+    } finally {
+      // Clear only this tab's session.
+      // Do not clear the shared browser-session cookie.
+      sessionStorage.removeItem("citymart_token");
+      sessionStorage.removeItem("citymart_user");
 
-    window.dispatchEvent(new Event("citymart-auth-changed"));
-    navigate("/login");
+      window.dispatchEvent(new Event("citymart-auth-changed"));
+      navigate("/login");
+    }
   };
 
   const initials = profile.name

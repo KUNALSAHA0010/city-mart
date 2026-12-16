@@ -38,20 +38,34 @@ function AdminShopOwners() {
 
   const itemsPerPage = 8;
 
+  // AUTHENTICATION HEADERS
+  const getHeaders = () => {
+    const token = sessionStorage.getItem("citymart_token");
+
+    return {
+      Authorization: `Bearer ${token}`
+    };
+  };
+
   // LOAD SHOP OWNERS
   const loadOwners = async () => {
     setLoading(true);
     setError("");
 
     try {
-      const token = localStorage.getItem("citymart_token");
+      const token = sessionStorage.getItem("citymart_token");
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please log in again."
+        );
+      }
 
       const response = await fetch(
         `${API_URL}/admin/shop-owners`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          headers: getHeaders(),
+          credentials: "include"
         }
       );
 
@@ -62,6 +76,7 @@ function AdminShopOwners() {
       const data = await response.json();
 
       setOwners(Array.isArray(data) ? data : []);
+
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -127,14 +142,19 @@ function AdminShopOwners() {
     setSelectedOwner(null);
 
     try {
-      const token = localStorage.getItem("citymart_token");
+      const token = sessionStorage.getItem("citymart_token");
+
+      if (!token) {
+        throw new Error(
+          "Authentication token not found. Please log in again."
+        );
+      }
 
       const response = await fetch(
         `${API_URL}/admin/shop-owners/${ownerId}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          headers: getHeaders(),
+          credentials: "include"
         }
       );
 
@@ -144,6 +164,7 @@ function AdminShopOwners() {
 
       const data = await response.json();
       setSelectedOwner(data);
+
     } catch (err) {
       alert(err.message);
     } finally {
@@ -278,10 +299,12 @@ function AdminShopOwners() {
           />
 
           {search && (
-            <button onClick={() => {
-              setSearch("");
-              setCurrentPage(1);
-            }}>
+            <button
+              onClick={() => {
+                setSearch("");
+                setCurrentPage(1);
+              }}
+            >
               <X size={17} />
             </button>
           )}

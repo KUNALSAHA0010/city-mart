@@ -564,3 +564,46 @@
   background: #f47b20;
   color: #fff;
 }
+
+/* Store Public ID */
+.owner-store-public-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #fff7f1;
+  border: 1px solid #f9d7c2;
+  border-radius: 8px;
+  color: #555;
+  font-size: 13px;
+}
+
+.owner-store-public-id strong {
+  color: #f2702a;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.copy-store-id-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid #f2702a;
+  border-radius: 5px;
+  background: #fff;
+  color: #f2702a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.copy-store-id-btn:hover {
+  background: #f2702a;
+  color: #fff;
+}

@@ -1,3 +1,4 @@
+
 package com.citymart.entity;
 
 import jakarta.persistence.*;
@@ -10,6 +11,9 @@ public class Store {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    
+    @Column(name = "public_id", unique = true, nullable = false, length = 12, updatable = false)
+    private String publicId;
 
     @Column(nullable = false, length = 150)
     private String storeName;
@@ -20,12 +24,16 @@ public class Store {
     @Column(length = 20)
     private String phoneNumber;
 
+    // Optional store contact email
+    @Column(length = 150)
+    private String storeEmail;
+
     @Column(length = 255)
     private String address;
 
     @Column(length = 100)
     private String city;
-    
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = true)
     private Category category;
@@ -35,20 +43,21 @@ public class Store {
 
     @Column(length = 15)
     private String postalCode;
-    
+
     @Column(length = 100)
     private String country;
-    
+
     @Column
     private Double latitude;
 
     @Column
     private Double longitude;
 
+    // Store image URLs
     private String logoUrl;
 
     private String coverImageUrl;
-    
+
     @Column(length = 500)
     private String image1Url;
 
@@ -61,6 +70,29 @@ public class Store {
     @Column(length = 500)
     private String image4Url;
 
+    // Cloudinary public IDs for image replacement and deletion
+    @Column(length = 255)
+    private String logoPublicId;
+
+    @Column(length = 255)
+    private String coverImagePublicId;
+
+    @Column(length = 255)
+    private String image1PublicId;
+
+    @Column(length = 255)
+    private String image2PublicId;
+
+    @Column(length = 255)
+    private String image3PublicId;
+
+    @Column(length = 255)
+    private String image4PublicId;
+
+    // Tracks basic setup separately from public publication
+    @Column(nullable = false)
+    private boolean basicSetupCompleted = false;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StoreStatus status = StoreStatus.BUILDING;
@@ -68,7 +100,7 @@ public class Store {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private AppUser owner;
-    
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "slot_id", unique = true)
     private ShopSlot slot;
@@ -89,8 +121,20 @@ public class Store {
         updatedAt = LocalDateTime.now();
     }
 
+    // =========================================
+    // GETTERS AND SETTERS
+    // =========================================
+
     public Long getId() {
         return id;
+    }
+    
+    public String getPublicId() {
+        return publicId;
+    }
+    
+    public void setPublicId(String publicId) {
+        this.publicId = publicId;
     }
 
     public String getStoreName() {
@@ -117,6 +161,14 @@ public class Store {
         this.phoneNumber = phoneNumber;
     }
 
+    public String getStoreEmail() {
+        return storeEmail;
+    }
+
+    public void setStoreEmail(String storeEmail) {
+        this.storeEmail = storeEmail;
+    }
+
     public String getAddress() {
         return address;
     }
@@ -131,6 +183,14 @@ public class Store {
 
     public void setCity(String city) {
         this.city = city;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
     }
 
     public String getState() {
@@ -149,46 +209,14 @@ public class Store {
         this.postalCode = postalCode;
     }
 
-    public String getLogoUrl() {
-        return logoUrl;
+    public String getCountry() {
+        return country;
     }
 
-    public void setLogoUrl(String logoUrl) {
-        this.logoUrl = logoUrl;
+    public void setCountry(String country) {
+        this.country = country;
     }
 
-    public String getCoverImageUrl() {
-        return coverImageUrl;
-    }
-
-    public void setCoverImageUrl(String coverImageUrl) {
-        this.coverImageUrl = coverImageUrl;
-    }
-
-    public StoreStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(StoreStatus status) {
-        this.status = status;
-    }
-
-    public AppUser getOwner() {
-        return owner;
-    }
-
-    public void setOwner(AppUser owner) {
-        this.owner = owner;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-    
     public Double getLatitude() {
         return latitude;
     }
@@ -204,28 +232,21 @@ public class Store {
     public void setLongitude(Double longitude) {
         this.longitude = longitude;
     }
-    
-    public ShopSlot getSlot() {
-        return slot;
+
+    public String getLogoUrl() {
+        return logoUrl;
     }
 
-    public void setSlot(ShopSlot slot) {
-        this.slot = slot;
-    }
-    public Category getCategory() {
-        return category;
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 
-    public void setCategory(Category category) {
-        this.category = category;
-    }
-    
-    public String getCountry() {
-        return country;
+    public String getCoverImageUrl() {
+        return coverImageUrl;
     }
 
-    public void setCountry(String country) {
-        this.country = country;
+    public void setCoverImageUrl(String coverImageUrl) {
+        this.coverImageUrl = coverImageUrl;
     }
 
     public String getImage1Url() {
@@ -259,14 +280,109 @@ public class Store {
     public void setImage4Url(String image4Url) {
         this.image4Url = image4Url;
     }
-    
+
+    public String getLogoPublicId() {
+        return logoPublicId;
+    }
+
+    public void setLogoPublicId(String logoPublicId) {
+        this.logoPublicId = logoPublicId;
+    }
+
+    public String getCoverImagePublicId() {
+        return coverImagePublicId;
+    }
+
+    public void setCoverImagePublicId(String coverImagePublicId) {
+        this.coverImagePublicId = coverImagePublicId;
+    }
+
+    public String getImage1PublicId() {
+        return image1PublicId;
+    }
+
+    public void setImage1PublicId(String image1PublicId) {
+        this.image1PublicId = image1PublicId;
+    }
+
+    public String getImage2PublicId() {
+        return image2PublicId;
+    }
+
+    public void setImage2PublicId(String image2PublicId) {
+        this.image2PublicId = image2PublicId;
+    }
+
+    public String getImage3PublicId() {
+        return image3PublicId;
+    }
+
+    public void setImage3PublicId(String image3PublicId) {
+        this.image3PublicId = image3PublicId;
+    }
+
+    public String getImage4PublicId() {
+        return image4PublicId;
+    }
+
+    public void setImage4PublicId(String image4PublicId) {
+        this.image4PublicId = image4PublicId;
+    }
+
+    public StoreStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(StoreStatus status) {
+        this.status = status;
+    }
+
+    public boolean isBasicSetupCompleted() {
+        return basicSetupCompleted;
+    }
+
+    public void setBasicSetupCompleted(boolean basicSetupCompleted) {
+        this.basicSetupCompleted = basicSetupCompleted;
+    }
+
+    public AppUser getOwner() {
+        return owner;
+    }
+
+    public void setOwner(AppUser owner) {
+        this.owner = owner;
+    }
+
+    public ShopSlot getSlot() {
+        return slot;
+    }
+
+    public void setSlot(ShopSlot slot) {
+        this.slot = slot;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    // =========================================
+    // IMAGE VALIDATION
+    // =========================================
+
+    // Gallery images are optional.
     public boolean hasAllGalleryImages() {
         return image1Url != null && !image1Url.isBlank()
                 && image2Url != null && !image2Url.isBlank()
                 && image3Url != null && !image3Url.isBlank()
                 && image4Url != null && !image4Url.isBlank();
     }
-    
+
+    // Basic setup requires store information, logo and cover image.
+    // Store email and gallery images are optional.
     public boolean isStoreDetailsComplete() {
         return storeName != null && !storeName.isBlank()
                 && description != null && !description.isBlank()
@@ -278,7 +394,6 @@ public class Store {
                 && country != null && !country.isBlank()
                 && category != null
                 && logoUrl != null && !logoUrl.isBlank()
-                && coverImageUrl != null && !coverImageUrl.isBlank()
-                && hasAllGalleryImages();
+                && coverImageUrl != null && !coverImageUrl.isBlank();
     }
 }

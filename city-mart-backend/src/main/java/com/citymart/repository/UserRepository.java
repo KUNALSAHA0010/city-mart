@@ -18,4 +18,6 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     List<AppUser> findAllByRoleOrderByCreatedAtDesc(UserRole role);
     
     boolean existsByPublicId(String publicId);
+    
+    boolean existsByRole(UserRole role);
 }
