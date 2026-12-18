@@ -1,4 +1,3 @@
-
 /* MAIN PAGE */
 
 .manage-store-page {
@@ -118,6 +117,7 @@
 .manage-store-field textarea,
 .manage-store-field select {
   width: 100%;
+  box-sizing: border-box;
   border: 1px solid #dedede;
   border-radius: 8px;
   outline: none;
@@ -367,7 +367,7 @@
   margin-top: 12px;
 }
 
-/* UPLOAD BUTTON */
+/* UPLOAD / CHANGE IMAGE BUTTON */
 
 .manage-store-upload-button {
   display: flex;
@@ -386,6 +386,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: 0.2s;
+  box-sizing: border-box;
 }
 
 .manage-store-image-actions .manage-store-upload-button {
@@ -396,7 +397,12 @@
   background: #fff0e3;
 }
 
-/* REMOVE IMAGE BUTTON */
+.manage-store-upload-button:has(+ input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* REMOVE GALLERY IMAGE BUTTON */
 
 .manage-store-remove-image {
   display: inline-flex;
@@ -468,42 +474,8 @@
   padding: 12px 22px;
 }
 
-/* RESPONSIVE DESIGN */
+/* COMMON ACTION BUTTONS */
 
-@media (max-width: 650px) {
-  .manage-store-page {
-    padding: 25px 14px 40px;
-  }
-
-  .manage-store-heading h1 {
-    font-size: 23px;
-  }
-
-  .manage-store-card {
-    padding: 22px 18px;
-  }
-
-  .manage-store-grid,
-  .manage-store-image-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .manage-store-full {
-    grid-column: auto;
-  }
-
-  .manage-store-actions {
-    flex-direction: column-reverse;
-  }
-
-  .manage-store-cancel,
-  .manage-store-save,
-  .manage-store-finish {
-    width: 100%;
-  }
-}
-
-/* Common action buttons at the bottom */
 .manage-store-common-actions {
   display: flex;
   justify-content: flex-end;
@@ -517,21 +489,8 @@
   min-height: 44px;
 }
 
-@media (max-width: 600px) {
-  .manage-store-common-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
+/* STORE PUBLIC ID */
 
-  .manage-store-common-actions button,
-  .manage-store-common-actions a {
-    width: 100%;
-    justify-content: center;
-    text-align: center;
-  }
-}
-
-/* Store Public ID */
 .manage-store-public-id-section {
   margin-bottom: 22px;
 }
@@ -579,6 +538,55 @@
 .manage-store-copy-id-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 650px) {
+  .manage-store-page {
+    padding: 25px 14px 40px;
+  }
+
+  .manage-store-heading h1 {
+    font-size: 23px;
+  }
+
+  .manage-store-card {
+    padding: 22px 18px;
+  }
+
+  .manage-store-grid,
+  .manage-store-image-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .manage-store-full {
+    grid-column: auto;
+  }
+
+  .manage-store-actions {
+    flex-direction: column-reverse;
+  }
+
+  .manage-store-cancel,
+  .manage-store-save,
+  .manage-store-finish {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .manage-store-common-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .manage-store-common-actions button,
+  .manage-store-common-actions a {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 @media (max-width: 480px) {

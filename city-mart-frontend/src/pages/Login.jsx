@@ -105,7 +105,7 @@ function Login() {
 
       } else if (data.role === "SHOP_OWNER") {
 
-        navigate("/shop-owner/dashboard");
+        navigate("/shop-owner/");
 
       } else {
 

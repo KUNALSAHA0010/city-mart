@@ -1,4 +1,9 @@
 
+/* =========================================
+   CITY MART - OWNER DASHBOARD
+   ORANGE & WHITE DESIGN
+========================================= */
+
 .owner-dashboard {
   min-height: 85vh;
   padding: 45px 6%;
@@ -6,7 +11,9 @@
   color: #202b3c;
 }
 
-/* Heading */
+/* =========================================
+   DASHBOARD HEADING
+========================================= */
 
 .dashboard-heading {
   display: flex;
@@ -57,7 +64,9 @@
   transform: translateY(-2px);
 }
 
-/* Statistics */
+/* =========================================
+   DASHBOARD STATISTICS
+========================================= */
 
 .dashboard-stats {
   display: grid;
@@ -89,6 +98,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
+  flex-shrink: 0;
 }
 
 .store-icon {
@@ -123,7 +133,9 @@
   font-weight: 800;
 }
 
-/* Main content */
+/* =========================================
+   MAIN DASHBOARD CONTENT
+========================================= */
 
 .dashboard-content {
   display: grid;
@@ -154,7 +166,9 @@
   margin: 0;
 }
 
-/* Empty stores */
+/* =========================================
+   EMPTY STORES
+========================================= */
 
 .empty-stores {
   min-height: 300px;
@@ -193,7 +207,9 @@
   padding: 11px 17px;
 }
 
-/* Quick actions */
+/* =========================================
+   QUICK ACTIONS
+========================================= */
 
 .dashboard-sidebar > h2 {
   margin-bottom: 20px;
@@ -222,6 +238,8 @@
   color: #f2702a;
 }
 
+/* Dashboard Tip */
+
 .dashboard-tip {
   margin-top: 25px;
   padding: 18px;
@@ -246,60 +264,9 @@
   margin: 0;
 }
 
-/* Responsive */
-
-@media (max-width: 1000px) {
-  .dashboard-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .dashboard-content {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 600px) {
-  .owner-dashboard {
-    padding: 28px 5%;
-  }
-
-  .dashboard-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .dashboard-heading h1 {
-    font-size: 25px;
-  }
-
-  .dashboard-stats {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  .stat-card {
-    padding: 14px 10px;
-    gap: 9px;
-  }
-
-  .stat-icon {
-    width: 38px;
-    height: 38px;
-  }
-
-  .stat-card p {
-    font-size: 11px;
-  }
-
-  .stat-card h2 {
-    font-size: 21px;
-  }
-
-  .my-stores-section,
-  .dashboard-sidebar {
-    padding: 18px;
-  }
-}
+/* =========================================
+   ERROR MESSAGES
+========================================= */
 
 .slot-error-text {
   display: block;
@@ -327,8 +294,10 @@
   margin-left: 8px;
 }
 
+/* =========================================
+   MY STORES GRID
+========================================= */
 
-/* My Stores Grid */
 .owner-stores-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -337,15 +306,19 @@
   align-items: stretch;
 }
 
-/* Individual Store Card */
+/* =========================================
+   INDIVIDUAL STORE CARD
+========================================= */
+
 .owner-store-card {
   display: flex;
   flex-direction: column;
   background: #ffffff;
   border: 1px solid #e8eaf0;
   border-radius: 16px;
-  padding: 22px;
+  padding: 0;
   min-width: 0;
+  overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -355,23 +328,79 @@
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
 }
 
-.owner-store-card-icon {
-  width: 58px;
-  height: 58px;
+/* =========================================
+   STORE COVER IMAGE
+========================================= */
+
+.owner-store-cover {
+  position: relative;
+  width: 100%;
+  height: 155px;
+  background: #fff1e8;
+}
+
+.owner-store-cover > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.owner-store-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f2702a;
+  background: linear-gradient(135deg, #fff1e8, #ffe0cb);
+}
+
+.owner-store-cover-placeholder span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* =========================================
+   STORE LOGO
+========================================= */
+
+.owner-store-logo {
+  position: absolute;
+  left: 20px;
+  bottom: -36px;
+  width: 76px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff1e8;
-  color: #f97316;
+  overflow: hidden;
+  background: #ffffff;
+  color: #f2702a;
+  border: 4px solid #ffffff;
   border-radius: 14px;
-  margin-bottom: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
+
+.owner-store-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* =========================================
+   STORE CARD CONTENT
+========================================= */
 
 .owner-store-card-content {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  padding: 45px 22px 22px;
 }
 
 .owner-store-category {
@@ -388,6 +417,7 @@
   font-size: 21px;
   font-weight: 750;
   margin: 0 0 10px;
+  overflow-wrap: anywhere;
 }
 
 .owner-store-location {
@@ -399,6 +429,11 @@
   margin-bottom: 12px;
 }
 
+.owner-store-location svg {
+  flex-shrink: 0;
+  color: #f2702a;
+}
+
 .owner-store-description {
   color: #64748b;
   font-size: 14px;
@@ -407,6 +442,56 @@
   margin-bottom: 20px;
   overflow-wrap: anywhere;
 }
+
+/* =========================================
+   STORE PUBLIC ID
+========================================= */
+
+.owner-store-public-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #fff7f1;
+  border: 1px solid #f9d7c2;
+  border-radius: 8px;
+  color: #555;
+  font-size: 13px;
+}
+
+.owner-store-public-id strong {
+  color: #f2702a;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.copy-store-id-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid #f2702a;
+  border-radius: 5px;
+  background: #fff;
+  color: #f2702a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.copy-store-id-btn:hover {
+  background: #f2702a;
+  color: #fff;
+}
+
+/* =========================================
+   STORE SETUP PROGRESS
+========================================= */
 
 .owner-store-progress {
   margin-top: auto;
@@ -440,30 +525,100 @@
   transition: width 0.3s ease;
 }
 
+/* =========================================
+   STORE CARD FOOTER - CREATED DATE
+========================================= */
+
 .owner-store-card-footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding-top: 15px;
-  border-top: 1px solid #f1f5f9;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: auto;
+  padding: 14px 12px;
+  background: #fff8f3;
+  border: 1px solid #ffe2d0;
+  border-radius: 10px;
 }
 
-.owner-store-status {
-  background: #fff7ed;
-  color: #c2410c;
-  padding: 6px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
+/* Left Side - Created Date Label */
+
+.owner-store-date-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
+
+.owner-store-date-label svg {
+  color: #f2702a;
+  flex-shrink: 0;
+}
+
+/* Right Side - Created Date */
 
 .owner-store-date {
-  color: #94a3b8;
+  color: #f2702a;
   font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
 }
 
-/* Add More Store Card */
+/* Incomplete Store Status - Kept for compatibility */
+
+.owner-store-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: #fff3e8;
+  color: #e66a1e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+/* =========================================
+   STORE ACTION BUTTON
+========================================= */
+
+.owner-store-actions {
+  display: flex;
+  margin-top: 18px;
+}
+
+.owner-manage-store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 15px;
+  border: 1px solid #f47b20;
+  border-radius: 8px;
+  background: #fff;
+  color: #f47b20;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.owner-manage-store-btn:hover {
+  background: #f47b20;
+  color: #fff;
+}
+
+/* =========================================
+   ADD MORE STORE CARD
+========================================= */
+
 .add-more-store-card {
   min-height: 300px;
   display: flex;
@@ -522,88 +677,97 @@
   font-weight: 700;
 }
 
-/* Responsive */
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dashboard-content {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 600px) {
+  .owner-dashboard {
+    padding: 28px 5%;
+  }
+
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-heading h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px 10px;
+    gap: 9px;
+  }
+
+  .stat-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .stat-card p {
+    font-size: 11px;
+  }
+
+  .stat-card h2 {
+    font-size: 21px;
+  }
+
+  .my-stores-section,
+  .dashboard-sidebar {
+    padding: 18px;
+  }
+
   .owner-stores-grid {
     grid-template-columns: 1fr;
     gap: 18px;
   }
 
-  .owner-store-card {
-    padding: 18px;
+  .owner-store-card-content {
+    padding: 45px 18px 18px;
+  }
+
+  .owner-store-cover {
+    height: 140px;
+  }
+
+  .owner-store-logo {
+    left: 16px;
+    width: 70px;
+    height: 70px;
+    bottom: -33px;
+  }
+
+  /* Keep Created Date Label Left and Date Right */
+  .owner-store-card-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 12px 10px;
+  }
+
+  .owner-store-date-label,
+  .owner-store-date {
+    font-size: 11px;
   }
 
   .add-more-store-card {
     min-height: 240px;
   }
-}
-
-.owner-store-actions {
-  display: flex;
-  margin-top: 18px;
-}
-
-.owner-manage-store-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 11px 15px;
-  border: 1px solid #f47b20;
-  border-radius: 8px;
-  background: #fff;
-  color: #f47b20;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  transition: 0.2s ease;
-}
-
-.owner-manage-store-btn:hover {
-  background: #f47b20;
-  color: #fff;
-}
-
-/* Store Public ID */
-.owner-store-public-id {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 10px 12px;
-  background: #fff7f1;
-  border: 1px solid #f9d7c2;
-  border-radius: 8px;
-  color: #555;
-  font-size: 13px;
-}
-
-.owner-store-public-id strong {
-  color: #f2702a;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.copy-store-id-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border: 1px solid #f2702a;
-  border-radius: 5px;
-  background: #fff;
-  color: #f2702a;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.copy-store-id-btn:hover {
-  background: #f2702a;
-  color: #fff;
 }

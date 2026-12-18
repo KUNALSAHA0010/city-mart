@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -62,6 +61,8 @@ function ManageStore() {
   const [categories, setCategories] = useState([]);
 
   const [storePublicId, setStorePublicId] = useState("");
+  const [basicSetupCompleted, setBasicSetupCompleted] = useState(false);
+
   const [copied, setCopied] = useState(false);
 
   const [loading, setLoading] = useState(true);
@@ -78,6 +79,9 @@ function ManageStore() {
 
   const token = sessionStorage.getItem("citymart_token");
 
+  const shopDashboardUrl = `/shop-owner/stores/${storeId}/dashboard`;
+  const ownerDashboardUrl = "/shop-owner/dashboard";
+
   useEffect(() => {
     fetchStore();
     fetchCategories();
@@ -92,19 +96,15 @@ function ManageStore() {
     }
   };
 
-  // Clear only this tab's session.
   const handleUnauthorized = () => {
     sessionStorage.removeItem("citymart_token");
     sessionStorage.removeItem("citymart_user");
 
-    window.dispatchEvent(
-      new Event("citymart-auth-changed")
-    );
+    window.dispatchEvent(new Event("citymart-auth-changed"));
 
     navigate("/login", { replace: true });
   };
 
-  // Show error and automatically scroll to the top
   const showErrorAndScroll = (message) => {
     setError(message);
     setSuccess("");
@@ -115,7 +115,6 @@ function ManageStore() {
     });
   };
 
-  // Copy Store Public ID
   const handleCopyStoreId = async () => {
     if (!storePublicId) return;
 
@@ -126,14 +125,13 @@ function ManageStore() {
       setTimeout(() => {
         setCopied(false);
       }, 2000);
-
     } catch (error) {
       console.error("Unable to copy Store Public ID:", error);
       showErrorAndScroll("Unable to copy Store Public ID.");
     }
   };
 
-  // Fetch Store Details
+  // Fetch Store Details.
   const fetchStore = async () => {
     try {
       setLoading(true);
@@ -166,8 +164,12 @@ function ManageStore() {
 
       const data = await response.json();
 
-      // Store Public ID - Read Only
       setStorePublicId(data.storePublicId || "");
+
+      setBasicSetupCompleted(
+        data.basicSetupCompleted === true ||
+        data.status === "COMPLETED"
+      );
 
       setFormData({
         storeName: data.storeName || "",
@@ -192,13 +194,15 @@ function ManageStore() {
       });
 
     } catch (err) {
-      setError(err.message || "Unable to load store details.");
+      showErrorAndScroll(
+        err.message || "Unable to load store details."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch Categories
+  // Fetch Categories.
   const fetchCategories = async () => {
     try {
       setLoadingCategories(true);
@@ -223,7 +227,7 @@ function ManageStore() {
     }
   };
 
-  // Handle Form Changes
+  // Handle Form Changes.
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -236,7 +240,7 @@ function ManageStore() {
     setSuccess("");
   };
 
-  // Validate Store Details
+  // Validate Store Details.
   const validateStoreDetails = () => {
     const requiredFields = [
       ["storeName", "Store name"],
@@ -252,7 +256,7 @@ function ManageStore() {
 
     for (const [field, label] of requiredFields) {
       if (!String(formData[field] || "").trim()) {
-        setError(`${label} is required.`);
+        showErrorAndScroll(`${label} is required.`);
         return false;
       }
     }
@@ -261,7 +265,7 @@ function ManageStore() {
       !Number.isInteger(Number(formData.categoryId)) ||
       Number(formData.categoryId) <= 0
     ) {
-      setError("Please select a valid category.");
+      showErrorAndScroll("Please select a valid category.");
       return false;
     }
 
@@ -269,7 +273,9 @@ function ManageStore() {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
       if (!emailPattern.test(formData.storeEmail.trim())) {
-        setError("Please enter a valid store email address.");
+        showErrorAndScroll(
+          "Please enter a valid store email address."
+        );
         return false;
       }
     }
@@ -277,7 +283,6 @@ function ManageStore() {
     return true;
   };
 
-  // Build Store Update Request
   // Public ID is intentionally excluded.
   const buildStoreRequest = () => ({
     storeName: formData.storeName.trim(),
@@ -292,7 +297,7 @@ function ManageStore() {
     categoryId: Number(formData.categoryId)
   });
 
-  // Save Store Details API
+  // Save Store Details API.
   const saveStoreDetails = async () => {
     const response = await fetch(
       `${API_URL}/shop-owner/stores/${storeId}`,
@@ -309,7 +314,9 @@ function ManageStore() {
 
     if (response.status === 401 || response.status === 403) {
       handleUnauthorized();
-      throw new Error("Your session has expired. Please log in again.");
+      throw new Error(
+        "Your session has expired. Please log in again."
+      );
     }
 
     if (!response.ok) {
@@ -319,15 +326,10 @@ function ManageStore() {
     return response.json();
   };
 
-  // Save Changes
-  const handleSave = async () => {
-    if (!validateStoreDetails()) {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
-      return;
-    }
+  // Save Changes - For completed basic setup only.
+  // After a successful save, return to this Shop Dashboard.
+  const handleSaveChanges = async () => {
+    if (!validateStoreDetails()) return;
 
     try {
       setSaving(true);
@@ -336,13 +338,11 @@ function ManageStore() {
 
       const data = await saveStoreDetails();
 
-      setSuccess(
-        data.message || "Store details updated successfully."
-      );
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
+      navigate(shopDashboardUrl, {
+        state: {
+          storeId: Number(storeId),
+          message: data.message || "Store details updated successfully."
+        }
       });
 
     } catch (err) {
@@ -354,7 +354,7 @@ function ManageStore() {
     }
   };
 
-  // Upload Store Images
+  // Upload Store Images.
   const handleImageUpload = async (imageType, file) => {
     if (!file) return;
 
@@ -405,31 +405,38 @@ function ManageStore() {
         [imageType]: data.imageUrl
       }));
 
-      setSuccess(
-        `${imageType === "logo" ? "Logo" :
-          imageType === "cover" ? "Cover image" :
-          "Gallery image"} uploaded successfully.`
-      );
+      const imageLabel =
+        imageType === "logo"
+          ? "Store logo"
+          : imageType === "cover"
+            ? "Cover picture"
+            : "Gallery image";
+
+      setSuccess(`${imageLabel} updated successfully.`);
 
     } catch (err) {
-      showErrorAndScroll(err.message || "Image upload failed.");
+      showErrorAndScroll(
+        err.message || "Image upload failed."
+      );
     } finally {
       setUploading("");
     }
   };
 
-  // Remove Store Images
+  // Remove Gallery Images.
+  // Store logo and cover image cannot be deleted after setup completion.
   const handleDeleteImage = async (imageType) => {
     if (!images[imageType]) return;
 
+    if (
+      basicSetupCompleted &&
+      (imageType === "logo" || imageType === "cover")
+    ) {
+      return;
+    }
+
     const confirmed = window.confirm(
-      `Are you sure you want to remove this ${
-        imageType === "logo"
-          ? "store logo"
-          : imageType === "cover"
-            ? "cover image"
-            : "gallery image"
-      }?`
+      `Are you sure you want to remove this gallery image?`
     );
 
     if (!confirmed) return;
@@ -464,35 +471,31 @@ function ManageStore() {
         [imageType]: ""
       }));
 
-      setSuccess("Image removed successfully.");
+      setSuccess("Gallery image removed successfully.");
 
     } catch (err) {
-      showErrorAndScroll(err.message || "Unable to remove image.");
+      showErrorAndScroll(
+        err.message || "Unable to remove image."
+      );
     } finally {
       setDeleting("");
     }
   };
 
-  // Finish Basic Store Setup
-  const handleFinishSetup = async () => {
-    if (!validateStoreDetails()) {
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
-      return;
-    }
+  // Confirm Basic Setup.
+  const handleConfirmSetup = async () => {
+    if (!validateStoreDetails()) return;
 
     if (!images.logo) {
       showErrorAndScroll(
-        "Please upload your store logo before finishing setup."
+        "Please upload your store logo before confirming setup."
       );
       return;
     }
 
     if (!images.cover) {
       showErrorAndScroll(
-        "Please upload your cover image before finishing setup."
+        "Please upload your cover image before confirming setup."
       );
       return;
     }
@@ -526,7 +529,7 @@ function ManageStore() {
 
       const data = await response.json();
 
-      navigate("/shop-owner/dashboard", {
+      navigate(shopDashboardUrl, {
         state: {
           basicSetupCompleted: true,
           storeId: Number(storeId),
@@ -536,7 +539,7 @@ function ManageStore() {
 
     } catch (err) {
       showErrorAndScroll(
-        err.message || "Unable to finish setup."
+        err.message || "Unable to confirm setup."
       );
     } finally {
       setFinishing(false);
@@ -565,21 +568,32 @@ function ManageStore() {
     <div className="manage-store-page">
       <div className="manage-store-container">
 
-        {/* Back Button */}
         <Link
-          to="/shop-owner/dashboard"
+          to={
+            basicSetupCompleted
+              ? shopDashboardUrl
+              : ownerDashboardUrl
+          }
           className="manage-store-back"
         >
           <ArrowLeft size={17} />
-          Back to Dashboard
+          {basicSetupCompleted
+            ? "Back to Shop Dashboard"
+            : "Back to Owner Dashboard"}
         </Link>
 
-        {/* Heading */}
         <div className="manage-store-heading">
           <div>
-            <h1>Manage Store</h1>
+            <h1>
+              {basicSetupCompleted
+                ? "Edit Store Details"
+                : "Complete Store Setup"}
+            </h1>
+
             <p>
-              Update your store information and complete its basic setup.
+              {basicSetupCompleted
+                ? "Update your store information and save your changes."
+                : "Enter your store information and confirm your basic setup."}
             </p>
           </div>
 
@@ -588,7 +602,6 @@ function ManageStore() {
           </div>
         </div>
 
-        {/* Messages */}
         {error && (
           <div className="manage-store-alert manage-store-error">
             {error}
@@ -618,7 +631,6 @@ function ManageStore() {
             </div>
           </div>
 
-          {/* Store Public ID - Read Only */}
           <div className="manage-store-field manage-store-full manage-store-public-id-section">
             <label htmlFor="storePublicId">Store Public ID</label>
 
@@ -717,7 +729,6 @@ function ManageStore() {
 
           <div className="manage-store-divider" />
 
-          {/* CONTACT INFORMATION */}
           <div className="manage-store-section-title">
             <Phone size={22} />
             <div>
@@ -758,7 +769,6 @@ function ManageStore() {
 
           <div className="manage-store-divider" />
 
-          {/* STORE LOCATION */}
           <div className="manage-store-section-title">
             <MapPin size={22} />
             <div>
@@ -848,115 +858,132 @@ function ManageStore() {
 
           <div className="manage-store-image-grid">
 
-            {imageTypes.map((image) => (
-              <div
-                className="manage-store-image-item"
-                key={image.key}
-              >
+            {imageTypes.map((image) => {
+              const isProtectedImage =
+                basicSetupCompleted &&
+                (image.key === "logo" || image.key === "cover");
 
-                <div className="manage-store-image-heading">
-                  <label>
-                    {image.label}
-                    {image.required && (
-                      <span className="manage-store-required"> *</span>
-                    )}
-                  </label>
+              const imageActionLabel =
+                image.key === "logo"
+                  ? images.logo
+                    ? "Change Logo"
+                    : "Upload Logo"
+                  : image.key === "cover"
+                    ? images.cover
+                      ? "Change Cover Picture"
+                      : "Upload Cover Picture"
+                    : images[image.key]
+                      ? "Change Image"
+                      : "Upload Image";
 
-                  {images[image.key] && (
-                    <span className="manage-store-uploaded">
-                      <CheckCircle size={14} />
-                      Uploaded
-                    </span>
-                  )}
-                </div>
+              return (
+                <div
+                  className="manage-store-image-item"
+                  key={image.key}
+                >
 
-                <div className="manage-store-image-preview">
-                  {images[image.key] ? (
-                    <img
-                      src={images[image.key]}
-                      alt={image.label}
-                    />
-                  ) : (
-                    <div className="manage-store-image-placeholder">
-                      <ImagePlus size={30} />
-                      <span>No image uploaded</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="manage-store-image-actions">
-
-                  <label
-                    className="manage-store-upload-button"
-                    htmlFor={`upload-${image.key}`}
-                  >
-                    {uploading === image.key ? (
-                      <>
-                        <LoaderCircle
-                          size={16}
-                          className="manage-store-spinner"
-                        />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload size={16} />
-                        {images[image.key]
-                          ? "Change Image"
-                          : "Upload Image"}
-                      </>
-                    )}
-                  </label>
-
-                  <input
-                    id={`upload-${image.key}`}
-                    type="file"
-                    accept="image/*"
-                    disabled={actionsDisabled}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-
-                      if (file) {
-                        handleImageUpload(image.key, file);
-                      }
-
-                      event.target.value = "";
-                    }}
-                    hidden
-                  />
-
-                  {images[image.key] && (
-                    <button
-                      type="button"
-                      className="manage-store-remove-image"
-                      onClick={() => handleDeleteImage(image.key)}
-                      disabled={actionsDisabled}
-                    >
-                      {deleting === image.key ? (
-                        <LoaderCircle
-                          size={15}
-                          className="manage-store-spinner"
-                        />
-                      ) : (
-                        <X size={15} />
+                  <div className="manage-store-image-heading">
+                    <label>
+                      {image.label}
+                      {image.required && (
+                        <span className="manage-store-required"> *</span>
                       )}
+                    </label>
 
-                      {deleting === image.key
-                        ? "Removing..."
-                        : "Remove Image"}
-                    </button>
-                  )}
+                    {images[image.key] && (
+                      <span className="manage-store-uploaded">
+                        <CheckCircle size={14} />
+                        Uploaded
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="manage-store-image-preview">
+                    {images[image.key] ? (
+                      <img
+                        src={images[image.key]}
+                        alt={image.label}
+                      />
+                    ) : (
+                      <div className="manage-store-image-placeholder">
+                        <ImagePlus size={30} />
+                        <span>No image uploaded</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="manage-store-image-actions">
+
+                    <label
+                      className="manage-store-upload-button"
+                      htmlFor={`upload-${image.key}`}
+                    >
+                      {uploading === image.key ? (
+                        <>
+                          <LoaderCircle
+                            size={16}
+                            className="manage-store-spinner"
+                          />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload size={16} />
+                          {imageActionLabel}
+                        </>
+                      )}
+                    </label>
+
+                    <input
+                      id={`upload-${image.key}`}
+                      type="file"
+                      accept="image/*"
+                      disabled={actionsDisabled}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+
+                        if (file) {
+                          handleImageUpload(image.key, file);
+                        }
+
+                        event.target.value = "";
+                      }}
+                      hidden
+                    />
+
+                    {images[image.key] && !isProtectedImage && (
+                      <button
+                        type="button"
+                        className="manage-store-remove-image"
+                        onClick={() => handleDeleteImage(image.key)}
+                        disabled={actionsDisabled}
+                      >
+                        {deleting === image.key ? (
+                          <LoaderCircle
+                            size={15}
+                            className="manage-store-spinner"
+                          />
+                        ) : (
+                          <X size={15} />
+                        )}
+
+                        {deleting === image.key
+                          ? "Removing..."
+                          : "Remove Image"}
+                      </button>
+                    )}
+
+                  </div>
+
+                  <small>
+                    {image.required
+                      ? "Required for basic setup. Maximum 5 MB."
+                      : "Optional. Maximum 5 MB."}
+                  </small>
 
                 </div>
-
-                <small>
-                  {image.required
-                    ? "Required for basic setup. Maximum 5 MB."
-                    : "Optional. Maximum 5 MB."}
-                </small>
-
-              </div>
-            ))}
+              );
+            })}
 
           </div>
 
@@ -970,55 +997,61 @@ function ManageStore() {
 
         </div>
 
-        {/* COMMON ACTION BUTTONS */}
+        {/* ACTION BUTTONS */}
         <div className="manage-store-card manage-store-common-actions">
 
           <Link
-            to="/shop-owner/dashboard"
+            to={
+              basicSetupCompleted
+                ? shopDashboardUrl
+                : ownerDashboardUrl
+            }
             className="manage-store-cancel"
           >
             Cancel
           </Link>
 
-          <button
-            type="button"
-            className="manage-store-save"
-            onClick={handleSave}
-            disabled={actionsDisabled}
-          >
-            {saving ? (
-              <LoaderCircle
-                size={17}
-                className="manage-store-spinner"
-              />
-            ) : (
-              <Save size={17} />
-            )}
-
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-
-          <button
-            type="button"
-            className="manage-store-finish"
-            onClick={handleFinishSetup}
-            disabled={actionsDisabled}
-          >
-            {finishing ? (
-              <>
+          {basicSetupCompleted ? (
+            <button
+              type="button"
+              className="manage-store-save"
+              onClick={handleSaveChanges}
+              disabled={actionsDisabled}
+            >
+              {saving ? (
                 <LoaderCircle
                   size={17}
                   className="manage-store-spinner"
                 />
-                Finishing Setup...
-              </>
-            ) : (
-              <>
-                <CheckCircle size={17} />
-                Finish Setup
-              </>
-            )}
-          </button>
+              ) : (
+                <Save size={17} />
+              )}
+
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="manage-store-finish"
+              onClick={handleConfirmSetup}
+              disabled={actionsDisabled}
+            >
+              {finishing ? (
+                <>
+                  <LoaderCircle
+                    size={17}
+                    className="manage-store-spinner"
+                  />
+                  Confirming Setup...
+                </>
+              ) : (
+                <>
+                  <CheckCircle size={17} />
+                  Confirm Setup
+                </>
+              )}
+            </button>
+          )}
 
         </div>
 

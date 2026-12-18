@@ -9,6 +9,7 @@ import {
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import ScrollToTop from "./components/ScrollToTop";
 
 import AdminRoute from "./components/admin/AdminRoute";
 import AdminLayout from "./components/admin/AdminLayout";
@@ -29,6 +30,10 @@ import OwnerVerification from "./pages/owner/OwnerVerification";
 import BuySlot from "./pages/owner/BuySlot";
 import CreateStore from "./pages/owner/CreateStore";
 import ManageStore from "./pages/owner/ManageStore";
+import StoreModules from "./pages/owner/StoreModules";
+
+// New Shop Dashboard
+import ShopDashboard from "./pages/owner/ShopDashboard";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -54,6 +59,7 @@ function MainLayout() {
 function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
 
         {/* ===================================== */}
@@ -105,8 +111,22 @@ function App() {
             element={<ManageStore />}
           />
 
+          <Route
+            path="/shop-owner/stores/:storeId/modules"
+            element={<StoreModules />}
+          />
+
         </Route>
 
+        {/* ===================================== */}
+        {/* INDIVIDUAL SHOP DASHBOARD */}
+        {/* No Main Navbar or Footer */}
+        {/* ===================================== */}
+
+        <Route
+          path="/shop-owner/stores/:storeId/dashboard"
+          element={<ShopDashboard />}
+        />
 
         {/* ================= */}
         {/* ADMIN PANEL ROUTES */}
@@ -121,50 +141,42 @@ function App() {
           }
         >
 
-          {/* Default Admin Route */}
           <Route
             index
             element={<Navigate to="dashboard" replace />}
           />
 
-          {/* Admin Dashboard */}
           <Route
             path="dashboard"
             element={<AdminDashboard />}
           />
 
-          {/* Shop Owner Management */}
           <Route
             path="shop-owners"
             element={<AdminShopOwners />}
           />
 
-          {/* Shop Owner Verification */}
           <Route
             path="verifications"
             element={<AdminOwnerVerification />}
           />
 
-          {/* Store Management */}
           <Route
             path="stores"
             element={<AdminStores />}
           />
 
-          {/* Category Management */}
           <Route
             path="categories"
             element={<AdminCategories />}
           />
 
-          {/* Customer Management */}
           <Route
             path="customers"
             element={<AdminCustomers />}
           />
 
         </Route>
-
 
         {/* ========== */}
         {/* FALLBACK */}

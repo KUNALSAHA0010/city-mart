@@ -438,12 +438,14 @@
 }
 
 /* =========================================
-   SAVE BUTTON
+   SAVE AND CANCEL BUTTONS
 ========================================= */
 
 .profile-submit-area {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
   padding: 22px 0 0;
 }
 
@@ -633,7 +635,14 @@
   }
 
   .profile-submit-area {
-    display: block;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .profile-submit-area button {
+    width: 100%;
   }
 
   .submit-profile-btn {

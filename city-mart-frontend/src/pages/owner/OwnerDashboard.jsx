@@ -13,7 +13,10 @@ import {
   Pencil,
   ShieldCheck,
   Copy,
-  Check
+  Check,
+  ArrowRight,
+  LayoutDashboard,
+  CalendarDays
 } from "lucide-react";
 
 import "./OwnerDashboard.css";
@@ -82,6 +85,7 @@ function OwnerDashboard() {
         }
 
         setStores(data);
+
       } catch (error) {
         console.error("Store loading error:", error);
         setStoreError(error.message || "Unable to load stores.");
@@ -120,6 +124,7 @@ function OwnerDashboard() {
         }
 
         setSlots(data);
+
       } catch (error) {
         console.error("Slot loading error:", error);
         setSlotError(error.message || "Unable to load slots.");
@@ -147,6 +152,7 @@ function OwnerDashboard() {
       setTimeout(() => {
         setCopiedStoreId("");
       }, 2000);
+
     } catch (error) {
       console.error("Unable to copy Store Public ID:", error);
     }
@@ -174,10 +180,7 @@ function OwnerDashboard() {
 
   // Calculate basic store setup completion
   const getCompletion = (store) => {
-    if (
-      store.status === "COMPLETED" ||
-      store.basicSetupCompleted === true
-    ) {
+    if (store.basicSetupCompleted === true) {
       return 100;
     }
 
@@ -205,6 +208,24 @@ function OwnerDashboard() {
     return Math.round(
       (completedFields / requiredFields.length) * 100
     );
+  };
+
+  // Check whether basic setup is complete
+  const isBasicSetupComplete = (store) => {
+    return (
+      store.basicSetupCompleted === true ||
+      store.status === "COMPLETED"
+    );
+  };
+
+  // Open individual shop dashboard
+  const handleOpenShopDashboard = (storeId) => {
+    navigate(`/shop-owner/stores/${storeId}/dashboard`);
+  };
+
+  // Continue editing basic store setup
+  const handleContinueSetup = (storeId) => {
+    navigate(`/shop-owner/manage-store/${storeId}`);
   };
 
   return (
@@ -370,6 +391,7 @@ function OwnerDashboard() {
 
               {stores.map((store) => {
                 const completion = getCompletion(store);
+                const setupComplete = isBasicSetupComplete(store);
 
                 return (
                   <div
@@ -377,8 +399,31 @@ function OwnerDashboard() {
                     key={store.id}
                   >
 
-                    <div className="owner-store-card-icon">
-                      <Store size={30} />
+                    {/* Store Cover Image */}
+                    <div className="owner-store-cover">
+                      {store.coverImageUrl ? (
+                        <img
+                          src={store.coverImageUrl}
+                          alt={`${store.storeName} cover`}
+                        />
+                      ) : (
+                        <div className="owner-store-cover-placeholder">
+                          <Image size={35} />
+                          <span>Store Cover</span>
+                        </div>
+                      )}
+
+                      {/* Store Logo */}
+                      <div className="owner-store-logo">
+                        {store.logoUrl ? (
+                          <img
+                            src={store.logoUrl}
+                            alt={`${store.storeName} logo`}
+                          />
+                        ) : (
+                          <Store size={30} />
+                        )}
+                      </div>
                     </div>
 
                     <div className="owner-store-card-content">
@@ -394,7 +439,10 @@ function OwnerDashboard() {
                       {/* Store Public ID */}
                       <div className="owner-store-public-id">
                         <span>
-                          Store ID: <strong>{store.storePublicId || "Not available"}</strong>
+                          Store ID:{" "}
+                          <strong>
+                            {store.storePublicId || "Not available"}
+                          </strong>
                         </span>
 
                         {store.storePublicId && (
@@ -430,51 +478,82 @@ function OwnerDashboard() {
                         {store.description}
                       </p>
 
-                      {/* Completion Progress */}
-                      <div className="owner-store-progress">
+                      {/* Show Progress Only Before Basic Setup Completion */}
+                      {!setupComplete && (
+                        <div className="owner-store-progress">
 
-                        <div className="owner-store-progress-info">
-                          <span>Shop Profile Completion</span>
-                          <strong>{completion}%</strong>
+                          <div className="owner-store-progress-info">
+                            <span>Basic Setup Completion</span>
+                            <strong>{completion}%</strong>
+                          </div>
+
+                          <div className="owner-progress-track">
+                            <div
+                              className="owner-progress-fill"
+                              style={{
+                                width: `${completion}%`
+                              }}
+                            />
+                          </div>
+
                         </div>
+                      )}
 
-                        <div className="owner-progress-track">
-                          <div
-                            className="owner-progress-fill"
-                            style={{
-                              width: `${completion}%`
-                            }}
-                          />
-                        </div>
-
-                      </div>
-
-                      {/* Store Status and Date */}
+                      {/* Store Creation Date */}
                       <div className="owner-store-card-footer">
 
-                        <span className="owner-store-status">
-                          {store.status || "BUILDING"}
+                        <span className="owner-store-date-label">
+                          <CalendarDays size={15} />
+                          Shop Created At:
                         </span>
 
                         <span className="owner-store-date">
                           {store.createdAt
-                            ? new Date(
-                                store.createdAt
-                              ).toLocaleDateString()
-                            : ""}
+                            ? new Date(store.createdAt).toLocaleDateString(
+                                "en-IN",
+                                {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric"
+                                }
+                              )
+                            : "Not available"}
                         </span>
 
                       </div>
 
-                      {/* Edit Shop Button */}
+                      {/* Conditional Store Action */}
                       <div className="owner-store-actions">
-                        <Link
-                          to={`/shop-owner/manage-store/${store.id}`}
-                          className="owner-manage-store-btn"
-                        >
-                          <Pencil size={16} />
-                          Edit Shop Details
-                        </Link>
+
+                        {setupComplete ? (
+
+                          <button
+                            type="button"
+                            className="owner-manage-store-btn"
+                            onClick={() =>
+                              handleOpenShopDashboard(store.id)
+                            }
+                          >
+                            <LayoutDashboard size={17} />
+                            Open Shop Dashboard
+                            <ArrowRight size={16} />
+                          </button>
+
+                        ) : (
+
+                          <button
+                            type="button"
+                            className="owner-manage-store-btn"
+                            onClick={() =>
+                              handleContinueSetup(store.id)
+                            }
+                          >
+                            <Pencil size={16} />
+                            Continue Setup
+                          </button>
+
+                        )}
+
                       </div>
 
                     </div>
